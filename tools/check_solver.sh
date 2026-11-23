@@ -38,12 +38,16 @@ else
 	fail=1
 fi
 
+# every finish script found is replayed in the GDScript simulation (once, after the calibrations)
+: >$out/finishes.txt
+
 # <expect finish|none> <level> <extra rings> <weight> <nodes>
 calibrate() {
 	local result
 	result=$($out/maze_solver search $out/levels.txt --level="$2" --rings="$3" --weight="$4" --nodes="$5")
 	if grep -q "FINISH script" <<<"$result"; then
 		got=finish
+		echo "$2|$3|$(sed -n 's/.*FINISH script //p' <<<"$result" | head -1)" >>$out/finishes.txt
 	else
 		got=none
 	fi
@@ -73,6 +77,8 @@ calibrate finish l001 "" 3 1000000
 for id in l002 l003 l004 l005 l006 l007 l008 l009; do
 	calibrate none "$id" "" 1 300000
 done
+
+godot_run res://tools/replay_finishes.gd -- --levels=$out/levels.txt --cases=$out/finishes.txt
 
 # speed: nodes per second on l005 with one of its two rings (no route, so the node limit is reached), startup of
 # Godot subtracted
