@@ -645,6 +645,9 @@ struct Sim {
 };
 
 // ---- level text (tools/export_levels.gd) ----
+constexpr num MAX_W = 256, MAX_H = 64;  // see the note on int32 above
+constexpr long long MAX_NODES = 20000000;  // about 2.7 GB of nodes
+
 bool read_levels(const std::string& path, std::vector<Level>* out) {
 	std::ifstream f(path);
 	if (!f) return false;
@@ -671,6 +674,17 @@ bool read_levels(const std::string& path, std::vector<Level>* out) {
 			r.zone = ring_zone(r.x, r.y, r.face);
 			cur.presets.push_back(r);
 		} else if (word == "end") {
+			if (cur.width < 1 || cur.height < 1 || cur.width > MAX_W || cur.height > MAX_H ||
+				rows.size() != static_cast<size_t>(cur.height)) {
+				std::fprintf(stderr, "level %s: bad size or row count\n", cur.id.c_str());
+				return false;
+			}
+			for (const std::string& r : rows) {
+				if (r.size() != static_cast<size_t>(cur.width)) {
+					std::fprintf(stderr, "level %s: a row is not %d cells wide\n", cur.id.c_str(), cur.width);
+					return false;
+				}
+			}
 			cur.cells.assign(cur.width * cur.height, EMPTY);
 			for (num y = 0; y < cur.height; y++) {
 				for (num x = 0; x < cur.width; x++) {
@@ -1090,7 +1104,14 @@ int run_search(int argc, char** argv) {
 		if (arg.rfind("--level=", 0) == 0) id = val;
 		else if (arg.rfind("--rings=", 0) == 0) rings_text = val;
 		else if (arg.rfind("--k=", 0) == 0) search.k = std::atoi(val.c_str());
-		else if (arg.rfind("--nodes=", 0) == 0) search.max_nodes = static_cast<size_t>(std::atoll(val.c_str()));
+		else if (arg.rfind("--nodes=", 0) == 0) {
+			long long n = std::atoll(val.c_str());
+			if (n < 1 || n > MAX_NODES) {
+				std::fprintf(stderr, "--nodes must be 1 to %lld\n", MAX_NODES);
+				return 2;
+			}
+			search.max_nodes = static_cast<size_t>(n);
+		}
 		else if (arg.rfind("--weight=", 0) == 0) search.weight = std::atoi(val.c_str());
 		else if (arg.rfind("--subset=", 0) == 0) subset = std::atoi(val.c_str());
 		else if (arg.rfind("--faces=", 0) == 0) { if (!parse_rect(val, &rect)) return 2; }
@@ -1100,7 +1121,10 @@ int run_search(int argc, char** argv) {
 			if (p.size() != 2) return 2;
 			part_i = std::atoi(p[0].c_str());
 			part_n = std::atoi(p[1].c_str());
-			if (part_n < 1) return 2;
+			if (part_n < 1 || part_i < 0 || part_i >= part_n) {
+				std::fprintf(stderr, "--part=i/n needs 0 <= i < n\n");
+				return 2;
+			}
 		} else {
 			std::fprintf(stderr, "unknown argument %s\n", arg.c_str());
 			return 2;
