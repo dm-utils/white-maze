@@ -1083,7 +1083,7 @@ Lab series (`levels/lab/`, format 2, `sky`, solutions in `tests/solutions.json`)
 
 | Id | Size | Par | Solution | Content |
 |---|---|---|---|---|
-| lab01 | 48 x 18 | 2 | 314 ticks, 2 rings | floor ring over a steep ridge, slide down the far side, jump at the eave, slide to a gutter with a ring thrown while sliding, leap to the door |
+| lab01 | 48 x 18 | 1 | 333 ticks, 1 ring | jump the steep ridge, slide down the far side, jump at the eave, slide to a gutter with a ring thrown while sliding, leap to the door (par was 2 until phase C, see there) |
 | lab02 | 40 x 14 | 0 | 290 ticks, 0 rings | gentle tiers up and down, a gentle ridge, a gentle slope into a wall (jump), a gentle descent |
 | lab03 | 36 x 17 | 1 | 172 ticks, 1 ring | steep roof into a gentle one, a spike at the low end, a floor ring thrown while sliding, leap to a ledge |
 
@@ -1209,7 +1209,7 @@ with 16 cores, one thread):
 | l007 | 10,9,right; 27,12,up | 1 | 263876 | 0.9 s |
 | l008 | 0,6,right; 10,13,up | 1 | 778883 | 4 s (300000 nodes is not enough) |
 | l009 | 8,13,up; 11,13,up; 10,6,right; 20,13,up | 2 | 666470 | 3.3 s (weight 1: 845339) |
-| lab01 | 10,12,up; 37,15,up | 1 | 391 | 13 ms |
+| lab01 | 37,15,up | 1 | 391 | 13 ms (par 1 since phase C; two rings `10,12,up; 37,15,up` also finish) |
 | lab02 | none | 1 | 378 | 13 ms |
 | lab03 | 17,15,up | 1 | 536 | 15 ms |
 
@@ -1243,7 +1243,7 @@ a lead that needs the check of throwability.
   ring on `(37, 15)` thrown at tick 226 in direction 134 the level is finished in 333 ticks with 1 ring and no death
   (`R4 RJ4 J4 RJ56 R4 RJ4 R12 RJ12 R4 RJ4 R4 RJ20 R4 RJ90 T134 RJ22 R4 J4 RJ4 R12 RJ60 R1`; 205 throw moments of 274
   candidates finish). The steep ridge can be jumped without the floor ring on `(10, 12)`. Par of lab01 is 1 on the
-  current simulation (the lab is a test series, so nothing changed here; for the owner or the architect).
+  current simulation; fixed in phase C (card #048): par 1, the stored solution is the route above.
 - **l001 has a route with 0 rings** (`maze_solver search --level=l001 --weight=3 --nodes=1000000`, 272622 nodes): this is
   finding B1 of the test report of 2026-11-21, still open.
 - lab03 (par 1) has no 0-ring route within 300000 nodes; lab02 is par 0.

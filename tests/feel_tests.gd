@@ -10,6 +10,8 @@ const JOINTS := ["near_foot", "far_foot", "hand_near", "hand_far"]
 const MAX_JOINT_PX := 3.5
 const MAX_TILT_DEG := 2.0
 const SLIDE_RUN_TICKS := 280 # lab01: both slides, the ring leap and the landing; the last stretch is a plain walk
+# the two-ring route of lab01 (par is 1 now): it slides over the ridge and down the roof
+const SLIDE_SCRIPT := "R28 T142 R45 R41 RJ20 R84 T134 R110"
 
 var _check: Callable
 var _node: Node
@@ -297,8 +299,7 @@ func _smooth_slide() -> void:
 	var watch := Watch.new()
 	var c := g.controls
 	var slid := 0
-	var script: String = WhitePuzzleStore.load_json(SOLUTIONS)["lab01"]
-	for inp: MazeInput in MazeRunScript.parse(script)["inputs"]:
+	for inp: MazeInput in MazeRunScript.parse(SLIDE_SCRIPT)["inputs"]:
 		c.touch_move(inp.move)
 		if inp.jump_pressed:
 			c.touch_jump(false)

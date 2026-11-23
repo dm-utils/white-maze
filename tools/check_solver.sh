@@ -69,7 +69,7 @@ calibrate finish l006 "5,21,up;9,17,up;13,13,up;17,9,up" 1 300000
 calibrate finish l007 "10,9,right;27,12,up" 1 300000
 calibrate finish l008 "0,6,right;10,13,up" 1 3000000
 calibrate finish l009 "8,13,up;11,13,up;10,6,right;20,13,up" 2 3000000
-calibrate finish lab01 "10,12,up;37,15,up" 1 300000
+calibrate finish lab01 "37,15,up" 1 300000
 calibrate finish lab02 "" 1 300000
 calibrate finish lab03 "17,15,up" 1 300000
 # without extra rings only l001 (finding B1 of the test report of 2026-11-21) and the lab have a route

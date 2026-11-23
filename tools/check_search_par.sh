@@ -21,7 +21,7 @@ check() {
 }
 
 check l001 "38,11,up" --weight=3 --nodes=100000
-check lab01 "10,12,up;37,15,up" --dir=res://levels/lab/ --weight=3 --nodes=100000
+check lab01 "37,15,up" --dir=res://levels/lab/ --weight=3 --nodes=100000
 if [ "${1:-}" = "--full" ]; then
 	check l002 "0,4,right;22,11,up" --nodes=300000
 	check l003 "1,11,up;0,4,right;24,11,up" --weight=3 --nodes=300000
