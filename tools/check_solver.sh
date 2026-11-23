@@ -80,6 +80,14 @@ done
 
 godot_run res://tools/replay_finishes.gd -- --levels=$out/levels.txt --cases=$out/finishes.txt
 
+# bad arguments are refused (exit 2)
+for bad in "--part=3/3" "--part=-1/3" "--nodes=0" "--nodes=999999999"; do
+	if $out/maze_solver search $out/levels.txt --level=lab01 "$bad" >/dev/null 2>&1; then
+		echo "solver accepted $bad"
+		fail=1
+	fi
+done
+
 # speed: nodes per second on l005 with one of its two rings (no route, so the node limit is reached), startup of
 # Godot subtracted
 now() { date +%s.%N; }
