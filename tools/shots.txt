@@ -64,3 +64,20 @@ lab-mixed 1280x720 --lab --level=lab03
 lab-slide 1280x720 --lab --level=lab01 --keys=R28,T142,R45,R42
 lab-select 1280x720 --lab
 
+amsterdam-lab 1280x720 --lab --level=lab01 --world=amsterdam
+amsterdam-on-l001 1280x720 --level=l001 --world=amsterdam
+amsterdam-overview 1280x720 --lab --level=lab01 --world=amsterdam --camera=overview
+amsterdam-phone 960x432 --lab --level=lab01 --world=amsterdam --touch --safe=40,0,40,16
+andalusia-lab 1280x720 --lab --level=lab02 --world=andalusia
+andalusia-on-l001 1280x720 --level=l001 --world=andalusia
+andalusia-overview 1280x720 --lab --level=lab02 --world=andalusia --camera=overview
+andalusia-phone 960x432 --lab --level=lab02 --world=andalusia --touch --safe=40,0,40,16
+fes-lab 1280x720 --lab --level=lab03 --world=fes
+fes-on-l001 1280x720 --level=l001 --world=fes
+fes-overview 1280x720 --lab --level=lab03 --world=fes --camera=overview
+fes-phone 960x432 --lab --level=lab03 --world=fes --touch --safe=40,0,40,16
+london-lab 1280x720 --lab --level=lab01 --world=london
+london-on-l001 1280x720 --level=l001 --world=london
+london-overview 1280x720 --lab --level=lab01 --world=london --camera=overview
+london-phone 960x432 --lab --level=lab01 --world=london --touch --safe=40,0,40,16
+slide-glazed 1280x720 --lab --level=lab01 --world=amsterdam --keys=R28,T142,R45,R42
