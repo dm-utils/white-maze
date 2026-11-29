@@ -25,6 +25,7 @@ const FAINT := Color(1, 1, 1, 0.16)
 const DISC_ALPHA := 0.35 # BG disc under every control, so it shows over light blocks
 const FAINT_LINE := Color(1, 1, 1, 0.35)
 const FONT := 20
+const MOVE_IDLE_RING := false # idle move stick not drawn: it would sit under Lilith at level start (design 24.7.2)
 
 enum Role { JUMP, THROW, MAP, MOVE }
 
@@ -79,6 +80,11 @@ func map_center() -> Vector2:
 
 func move_home() -> Vector2:
 	return Vector2(MOVE_HOME.x + _ins["left"], _size.y - MOVE_HOME.y - _ins["bottom"])
+
+
+## true when the move stick is drawn: a finger holds it, or MOVE_IDLE_RING
+func move_ring_drawn() -> bool:
+	return MOVE_IDLE_RING or _finger_of(Role.MOVE) != null
 
 
 func top_band() -> float:
@@ -204,19 +210,20 @@ func _draw() -> void:
 		return
 	var font := ThemeDB.fallback_font
 	# move stick
-	var mf: Variant = _finger_of(Role.MOVE)
-	var mbase := move_home()
-	var mknob := mbase
-	var malpha := 0.5
-	if mf != null:
-		mbase = mf["base"]
-		mknob = mbase + (mf["pos"] - mbase).limit_length(MOVE_KNOB_MAX)
-		malpha = 1.0
-	draw_circle(mbase, MOVE_R, Color(WhiteTheme.BG, DISC_ALPHA * malpha))
-	draw_circle(mbase, MOVE_R, Color(FAINT, FAINT.a * malpha))
-	draw_arc(mbase, MOVE_R, 0, TAU, 48, Color(FAINT_LINE, FAINT_LINE.a * malpha), 2.0)
-	draw_circle(mknob, KNOB_R, Color(1, 1, 1, 0.4 * malpha))
-	_label(font, WhiteText.t("ctl_move"), mbase + Vector2(0, MOVE_R - 22), malpha * 0.6)
+	if move_ring_drawn():
+		var mf: Variant = _finger_of(Role.MOVE)
+		var mbase := move_home()
+		var mknob := mbase
+		var malpha := 0.5
+		if mf != null:
+			mbase = mf["base"]
+			mknob = mbase + (mf["pos"] - mbase).limit_length(MOVE_KNOB_MAX)
+			malpha = 1.0
+		draw_circle(mbase, MOVE_R, Color(WhiteTheme.BG, DISC_ALPHA * malpha))
+		draw_circle(mbase, MOVE_R, Color(FAINT, FAINT.a * malpha))
+		draw_arc(mbase, MOVE_R, 0, TAU, 48, Color(FAINT_LINE, FAINT_LINE.a * malpha), 2.0)
+		draw_circle(mknob, KNOB_R, Color(1, 1, 1, 0.4 * malpha))
+		_label(font, WhiteText.t("ctl_move"), mbase + Vector2(0, MOVE_R - 22), malpha * 0.6)
 	# throw stick
 	var tc := throw_center()
 	var talpha := 1.0 if controls.can_aim() else 0.4
