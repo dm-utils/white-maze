@@ -30,6 +30,15 @@ const SHARE_JS := """window.whiteMazeShare = window.whiteMazeShare || function (
 };"""
 
 
+## "sheet" on the web, "none" on iOS and Android (user:// is not reachable there), else "file"
+static func mode() -> String:
+	if OS.has_feature("web"):
+		return "sheet"
+	if OS.has_feature("ios") or OS.has_feature("android"):
+		return "none"
+	return "file"
+
+
 ## "share" when the share sheet was opened, "download" when the image was saved by the browser
 static func share(png: PackedByteArray, file_name: String, title: String, text: String) -> String:
 	JavaScriptBridge.eval(SHARE_JS, true)

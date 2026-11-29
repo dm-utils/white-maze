@@ -11,6 +11,7 @@ func run(check: Callable, _node: Node) -> void:
 	_keyboard_aim()
 	_mouse()
 	_touch()
+	_home_ring()
 	_slow_motion()
 	_overview_and_sources()
 
@@ -220,6 +221,16 @@ static func drag(idx: int, pos: Vector2) -> InputEventScreenDrag:
 	e.index = idx
 	e.position = pos
 	return e
+
+
+func _home_ring() -> void:
+	var s := _overlay()
+	var o: MazeTouchOverlay = s[1]
+	_check.call(not MazeTouchOverlay.MOVE_IDLE_RING and not o.move_ring_drawn(), "A7 home ring: not drawn without a finger")
+	o.handle_event(touch(0, Vector2(150, 400), true))
+	_check.call(o.move_ring_drawn() and o._finger_of(MazeTouchOverlay.Role.MOVE)["base"] == Vector2(150, 400), "A7 home ring: drawn at the touch point with a move finger")
+	o.handle_event(touch(0, Vector2(150, 400), false))
+	_check.call(not o.move_ring_drawn(), "A7 home ring: gone after the lift")
 
 
 func _touch() -> void:

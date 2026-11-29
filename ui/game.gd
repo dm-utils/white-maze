@@ -109,6 +109,7 @@ func _ready() -> void:
 	overlays.restart_pressed.connect(restart)
 	overlays.levels_pressed.connect(leave)
 	overlays.next_pressed.connect(_next)
+	overlays.fps_pressed.connect(_toggle_fps)
 
 	rig.debug_view = str(options.get("camera", ""))
 	_start_attempt(false)
@@ -221,9 +222,16 @@ func pause() -> void:
 	rate = 0.0
 	controls.release_all()
 	touch.set_enabled(false)
-	overlays.show_pause(touch.touch_mode)
+	overlays.show_pause(touch.touch_mode, hud.show_fps)
 	_flush_play()
 	_save()
+
+
+## session only, same state as --fps
+func _toggle_fps() -> void:
+	hud.show_fps = not hud.show_fps
+	options["fps"] = hud.show_fps
+	overlays.set_fps_label(hud.show_fps)
 
 
 func resume() -> void:

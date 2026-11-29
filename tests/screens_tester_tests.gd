@@ -20,6 +20,7 @@ func run(check: Callable, node: Node) -> void:
 	_slow_motion_loop()
 	_rotate_then_escape()
 	_touch_geometry()
+	_fps_toggle()
 	_clean()
 	WhiteText.lang = "nl"
 
@@ -213,6 +214,30 @@ func _unlock_chain() -> void:
 	var m5 := _main()
 	_check.call(m5.select.cards[0].has_focus(), "select: focus starts on the first open level")
 	_close(m5)
+	_clean()
+
+
+func _fps_toggle() -> void:
+	_clean()
+	var m := _main(["--level=l001"])
+	var g := m.game
+	g.set_process(false)
+	var before := FileAccess.get_file_as_bytes(PROFILE)
+	g.advance(1.0 / 60.0)
+	g.pause()
+	var b: Button = g.overlays._fps_button
+	_check.call(b != null and b.text == WhiteText.t("fps_show") and not g.hud.show_fps, "A9 pause has the frame rate button, label hidden")
+	b.pressed.emit()
+	_check.call(g.hud.show_fps and g.options["fps"] and b.text == WhiteText.t("fps_hide"), "A9 pressing shows the label and the button reads hide")
+	b.pressed.emit()
+	_check.call(not g.hud.show_fps and b.text == WhiteText.t("fps_show"), "A9 pressing again hides it")
+	_check.call(FileAccess.get_file_as_bytes(PROFILE) == before, "A9 the profile file is unchanged by the toggle")
+	var nl := MazeStrings.s("fps_show")
+	WhiteText.lang = "en"
+	var en := MazeStrings.s("fps_show")
+	WhiteText.lang = "nl"
+	_check.call(nl == "Beeldsnelheid tonen" and en == "Show frame rate", "A9 both languages have the key")
+	_close(m)
 	_clean()
 
 

@@ -498,4 +498,12 @@ preset:
   never stay in the working tree.
 - Difference: none otherwise.
 
-To be filled by T2 and T3: anything that differs from this section there.
+T3 (white-maze `feature/ios-controls`):
+
+- Home ring (24.7.2), share mode (24.8.1), frame rate toggle (24.8.2) and the four iPhone scenarios (24.7.3) as designed.
+- Frame rate toggle: `MazeOverlays` emits `fps_pressed`; `MazeGame._toggle_fps` flips `hud.show_fps` and `options["fps"]`
+  and relabels the button via `set_fps_label`. `show_pause(touch, fps_on)` sets the first label.
+- Tests: 11 checks (A7 3, A8 3, A9 5); `MIN_CHECKS` 2155 to 2166.
+- Difference: none otherwise.
+
+To be filled by T2: anything that differs from this section there.

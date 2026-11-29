@@ -28,6 +28,7 @@ func run(check: Callable, node: Node) -> void:
 	await _skip_real_input(check)
 	await _result_layout(check)
 	await _export_and_share(check)
+	await _share_none(check)
 	await _level_select(check)
 	_clean()
 	WhiteText.lang = "nl"
@@ -462,6 +463,26 @@ func _result_data(rings: int, par: int) -> Dictionary:
 	}
 
 
+func _share_none(check: Callable) -> void:
+	check.call(MazeChainShare.mode() == "file", "A8 share mode is file in the headless run")
+	var sv := SubViewport.new()
+	sv.size = Vector2i(1280, 720)
+	_node.add_child(sv)
+	var ov := MazeOverlays.new()
+	ov.share_mode = "none"
+	sv.add_child(ov)
+	ov.show_result(_result_data(1, 1))
+	await _node.get_tree().process_frame
+	check.call(ov.share_button == null and ov.share_feedback == null and ov._export == null, "A8 share mode none: no button, no feedback, no card render")
+	check.call(ov.result_visible() and ov.chain_view != null, "A8 share mode none: the chain is still shown")
+	ov._share() # direct call must not write an image either (privacy text #060)
+	check.call(not DirAccess.dir_exists_absolute("user://chains"), "A8 share mode none: _share() writes nothing to user://chains")
+	sv.remove_child(ov)
+	ov.free()
+	_node.remove_child(sv)
+	sv.free()
+
+
 func _result_layout(check: Callable) -> void:
 	var cases := [
 		[Vector2i(1280, 720), "", Vector2(712, 400)],
@@ -684,7 +705,7 @@ func _export_and_share(check: Callable) -> void:
 		sv.size = Vector2i(1280, 720)
 		_node.add_child(sv)
 		var ov := MazeOverlays.new()
-		ov.web = is_web
+		ov.share_mode = "sheet" if is_web else "file"
 		sv.add_child(ov)
 		var data := _result_data(1, 1)
 		data["code"] = "wm1/l001/1/1/391/ku26.11-bu38.11"
