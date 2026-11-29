@@ -1277,3 +1277,15 @@ overview for the `X` patterns). Only palette values of `ui/skins.gd` change; eve
 - **Putlog and zellige** (Fes), azulejo (Andalusia): quiet on `l003` and `l009`, no change needed.
 - Skylines are hidden behind the mass in the lab levels (they stand at the level's bottom edge); only `*-on-l001` shows
   a part. Looked at as designed; London (C3) remains.
+
+**C3: London tuned by eye** (shots `london-lab`, `london-on-l001`, `london-overview`, `london-phone`, plus `london-x` on `l009`
+in overview). Only palette values of `ui/skins.gd` change; every rule of 23.11.4 still passes.
+
+- **London skyline.** `back_decor` `#2B3243` -> `#353D52`, `back_far` `#252B3B` -> `#323A4D` (`back_line` stays). Reason: with
+  the start values the towers and chimney rows were all but invisible against `back_bottom`; now the towers read as a faint
+  silhouette at the bottom edge, still within C10 and C21.
+- **Unchanged and looked at:** slate roof (reads as a roof against the sky and the grey-brown mass, lip contrast fine), hatch
+  door, lead pattern (quiet on `l009`), soot motif (sparse, quiet), cornice lip. The fog band stays at `detail` alpha 0.12 and
+  is barely visible: that is the maximum of 23.11.5 and as designed. The steep roof belongs to the finale (not a C3 point).
+- Levels are unchanged (`check_levels` clean).
+- The glossary already names slate and hatch; no change.
