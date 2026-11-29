@@ -13,6 +13,7 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Aim line | The dotted line from the player to where the bead would hit, drawn while aiming; dimmed with a cross when the throw would be invalid. |
 | Aim source (`MazeControls.AimSource`) | Where the current aim comes from: keys, mouse or touch; decides whether the camera frames the aim. |
 | Apex hang | Half gravity near the top of a jump while the jump button is held (`APEX_GRAVITY`, `APEX_THRESHOLD`). |
+| App record | The app's entry in App Store Connect (name, bundle ID, SKU `white-maze`, primary language); made by the owner by hand, the API cannot create it (design 24.18). |
 | Arm mode (`MazeLilith.Arm`) | What Lilith's throwing arm does: rest, aim, throw or up; chosen independently of the body pose. |
 | Attempt | One go at a level, from opening or restarting it until the finish, a restart or leaving. Not the kit's `WhiteAttempt`. |
 | Back decor | Quiet decoration on the back wall or in empty cells (pillars, reliefs, torches, arches, vines, crystals), drawn behind the level at low contrast. Never in front of or next to a ring face, never pointed. |
@@ -26,6 +27,7 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Best time (`best_ticks`) | The fastest finish of a level, in ticks. |
 | Bevel | The sloped border of a carved stone: light on the top and left, dark on the bottom and right, `stones.bevel` px wide; follows the crumbly edge (design 21.6.2). |
 | Body pose (`MazeLilith.Body`) | Lilith's whole-body animation state: idle, run, jump, launch, fall or dead, a pure function of the simulation state. |
+| Bundle ID | `nl.steefbeest.whitemaze`: the iOS app's permanent identifier at Apple; an App ID can never be renamed (ADR 0018 D2). |
 | Camera guard | A hard limit of the follow camera: the player centre stays at least a set distance inside the play rect (sideways 3 tiles, top 1 tile, bottom 2.4 tiles or 4 while falling). The camera's counterpart of a dead zone (design 19.6, values in 20.5). |
 | Camera rig (`MazeCameraRig`) | The pure class that computes the camera's position and zoom each frame from the player, the aim, the intro and the overview; the `Camera2D` only receives its result (ADR 0011). |
 | Cast (`MazeSim.cast`) | The pure query that marches the throw ray through the grid and reports the target face and whether the throw is valid. |
@@ -58,6 +60,7 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Flight | A thrown bead on its way; it becomes a ring at its arrival tick. |
 | Follow camera | The zoomed camera that follows Lilith with a look-ahead, a ground anchor and camera guards, clamped to the level (design 19.6). |
 | Format (`format`) | Version number of the profile (2 since the chain record and its backfill, design 22.9), of a level file or of a skin pack; raised when a field changes meaning. |
+| Frame rate toggle | The pause overlay button that shows or hides the frame rate label for the session, as `--fps` does; the way to measure on a phone without arguments (design 24.8.2). |
 | Game rate | Simulation ticks per real second divided by 60: the level speed times the aim rate (a quarter while aiming), 0 while paused or in the overview. |
 | Game time | Time counted in simulation ticks (60 per second at a game rate of 1). Slow motion and the level speed slow game time down. |
 | Gentle slope | Half of a 1 in 2 slope pair (`rR`, `Ll`); walked on like a floor. |
@@ -69,6 +72,7 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Hazard colour (`MazeWorlds.HAZARD`) | The one warm red of spikes in every world; no other world colour comes near its hue. |
 | High side, low side | The vertical end of a slope tile (it blocks like a wall from outside) and the open lower end. |
 | Hint | An optional line of a level shown at the bottom of the game screen, with control names filled in for the current input mode. |
+| Home ring | The move stick drawn at its default place while no finger is on it. Not drawn since ADR 0018 D6 (`MazeTouchOverlay.MOVE_IDLE_RING` false), because it covered Lilith at the start on a phone. |
 | HUD band | The top 110 px of the screen (plus the safe area) with the HUD, darkened by a scrim; not part of the play rect. |
 | Index (`levels/index.json`) | The ordered list of level ids that forms the series. |
 | Inner corner joint | Where a floor runs into a wall (or a ceiling into a wall), the solid cell in the corner continues both trims until they meet, so the lip turns the corner like a moulding (design 21.8). |
@@ -105,6 +109,7 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Pose blend (`MazePoseBlend`) | The short crossfade (6 ticks of render time) of Lilith's rig from the pose last drawn to a new body pose or arm mode, so legs and arms never jump. Off while the game is frozen for screenshots. |
 | Preset ring | A ring placed by the level file; it cannot be taken back and never counts as used. |
 | Profile (`MazeProfile`, `user://profile.json`) | The local file with the language and per-level statistics. |
+| Release route | How an iOS build is made: Godot exports the Xcode project on the Linux VM, the owner's Mac archives, signs and uploads it to TestFlight, all driven by the repository `ios-release` (`apps/white-maze`, ADR 0018 D1). |
 | Render time | The moment the view draws, in ticks as a float: `tick - 1 + alpha`. The interpolated position is the state at this moment; Lilith's animation runs on it. |
 | Respawn | Returning the player to the start after a death. The camera cuts to the start at that moment. |
 | Ridge | Two slopes meeting at their high sides (`/\`, `rRLl`). |
@@ -117,6 +122,7 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Series | The fixed, ordered levels of the game; level `n + 1` opens after level `n` is finished. |
 | Share card | The 1200 x 675 PNG of a finish: level, time, rings and par, the chain and the share code; shared with the system share sheet or downloaded. |
 | Share code | Text form of a finish's chain: `wm1/<level>/<rings>/<par>/<ticks>/<links>`. Identifies a route; not a proof. |
+| Share mode (`MazeChainShare.mode()`) | What the result screen's share button does: `sheet` (web, the system share sheet), `file` (desktop, saved under `user://chains/`) or `none` (iOS and Android: no button, design 24.8.1). |
 | Side kind (`MazeSkin.Side`) | What a face of a block looks at: `AIR`, `SPIKE`, `SAME` (same block kind), `SEAM` (the other block kind) or `EDGE` (outside the level). Decides contour, trim, crumbly edge and inset. |
 | Skin (`MazeSkins.skin`) | The resolved look of a world: a skin pack with clamped numbers, parsed colours and the engine-derived colours added. |
 | Skin pack (`MazeSkins.TEMPLE`, ...) | The data that makes a world look like itself: palette, lip tint name, pin shape, back line pattern, stone grouping and bevel, mortar, edge amplitudes, motifs. JSON-compatible; validated by `MazeSkin.validate` (design 21.4). The base for a world studio [later]. |
@@ -140,6 +146,7 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Stringing | The finish animation: the beads drop onto the thread one by one, the thread pulls taut, the clasp closes; at most 2.05 s, skippable, off with reduced motion. |
 | Supply | The beads left; see beads left. |
 | Target zoom | The camera's fixed zoom for a screen size: 9 tiles of visible height (at least 16 tiles of width), so Lilith is about 8.9 % of the screen height on 16:9 and wider (design 19.4, 20.5). |
+| TestFlight build | A signed iOS build uploaded to App Store Connect and installed by testers with Apple's TestFlight app; the internal group (the owner) first, external testers after Apple's beta review. |
 | Thin mass | A `#` cell whose opposite faces both face air (a one-tile tower, wall or platform); its crumbly edge is limited to 2 px. |
 | Thread | The line of the chain, straight between links when taut; in the world's door frame colour (or a fallback with enough contrast). |
 | Throw | Releasing an aim; a valid throw spends a bead from the supply and starts a flight. A throw alone does not count towards par. |

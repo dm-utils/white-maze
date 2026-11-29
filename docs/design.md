@@ -7,7 +7,8 @@ adventure world; section 20 (`docs/design-feel.md`, ADR 0012) is the feel pass: 
 per level and a smoother Lilith with orange hair; section 21 (`docs/design-skins.md`, ADR 0013) gives the tiles carved
 stone skins as data packs per world, with a crumbly outer edge and outlines on pins and rings; section 22
 (`docs/design-chain.md`, ADR 0014) is the chain, a necklace of the used rings at the finish that can be shared, built in
-card #038. The owner's playtest and the tester's review of the screens are open. Later phases are outlined and marked
+card #038. Section 24 (`docs/design-ios.md`, ADR 0018) prepares the iOS app for TestFlight. The owner's playtest and
+the tester's review of the screens are open. Later phases are outlined and marked
 **[later]**; they are not built in phase 1.
 This document describes the game as it must be built. Decisions with their trade-offs are in `docs/adr/`; terms are
 defined in `docs/glossary.md`; code, test and level rules are in `docs/conventions.md`.
@@ -1758,3 +1759,11 @@ untouched. Changes 7.2, 8.2, 8.4 and 10.4.
 See `docs/design-roofs.md` (section 23, ADR 0015 to 0017): sloped roof tiles in the integer simulation (steep: slide,
 gentle: walk), level format 2, the roof worlds and levels 10 to 21 after the ruins, the native search tool. Phase A
 (slopes, format 2, lab series `?lab`) is built; deviations as built in 23.21. Changes 1.3 (A2), 3.6, 3.10, 5.1 and 5.5.
+
+## 24. iOS app
+
+See `docs/design-ios.md` (section 24, ADR 0018): iPhone app in landscape, bundle ID `nl.steefbeest.whitemaze`, TestFlight
+builds through the shared `ios-release` route, an unsigned iOS export in CI, the move stick drawn only while touched, no
+share button on iOS, a frame rate toggle in the pause overlay, privacy and store texts (`docs/store-listing.md`).
+Supersedes "Android/iOS builds" in the out-of-scope list of 1.1 and assumption A4 of 1.3 for iOS, and the app id of
+ADR 0001. Changes 4.6 (move stick drawing), 8.4 (pause overlay button) and 22.11 (share button by platform).

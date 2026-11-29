@@ -129,6 +129,18 @@ godot --headless --path . -s res://tools/check_levels.gd
 - UI is checked with headless scene tests and the screenshot scenarios in `tools/shots.txt`; screenshots are not
   committed.
 
+## iOS (design 24, ADR 0018)
+
+- `export/ios/` holds the generated app icons and the blank launch image, committed; `export/.gdignore` keeps them out of
+  the import and the web export. After every change of `icon.svg` run
+  `godot --headless --path . -s res://tools/ios_icons.gd` and commit the PNGs.
+- The iOS preset keeps `application/app_store_team_id`, `application/short_version` and `application/version` empty in
+  git, each exactly once in the file; CI and `ios-release` fill them in a copy only.
+- Signing material (`*.p12`, `*.p8`, `*.mobileprovision`, `*.cer`, `*.csr`, `*.key`) never enters the repository; no
+  iOS secret is stored in this repository's GitHub settings. TestFlight builds come only from `ios-release`.
+- Platform differences are decided in `ui/` with `OS.has_feature` (for sharing only through `MazeChainShare.mode()`),
+  never in `sim/`.
+
 ## Git and CI
 
 - `develop` is the working branch; `main` is protected and updated through pull requests only (once a remote exists).
