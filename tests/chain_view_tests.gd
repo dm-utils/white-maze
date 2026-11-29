@@ -475,6 +475,8 @@ func _share_none(check: Callable) -> void:
 	await _node.get_tree().process_frame
 	check.call(ov.share_button == null and ov.share_feedback == null and ov._export == null, "A8 share mode none: no button, no feedback, no card render")
 	check.call(ov.result_visible() and ov.chain_view != null, "A8 share mode none: the chain is still shown")
+	ov._share() # direct call must not write an image either (privacy text #060)
+	check.call(not DirAccess.dir_exists_absolute("user://chains"), "A8 share mode none: _share() writes nothing to user://chains")
 	sv.remove_child(ov)
 	ov.free()
 	_node.remove_child(sv)
