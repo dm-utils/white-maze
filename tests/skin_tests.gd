@@ -34,7 +34,7 @@ func run(check: Callable, node: Node) -> void:
 
 
 func _packs() -> Array:
-	return [MazeSkins.TEMPLE, MazeSkins.JUNGLE, MazeSkins.CAVE]
+	return MazeSkins.PACKS
 
 
 ## S2
@@ -248,8 +248,12 @@ func _lip_at_a_glance() -> void:
 		jobs.append([id, MazeWorlds.for_number(MazeLevels.ids().find(id) + 1)])
 	for w in [MazeWorlds.World.JUNGLE, MazeWorlds.World.CAVE]:
 		jobs.append(["l001", w])
+	for w in range(MazeWorlds.World.AMSTERDAM, MazeWorlds.COUNT): # the roof cities, on l001 and on the lab (R34)
+		jobs.append(["l001", w])
+		for id in MazeLevels.ids(MazeLevels.LAB_DIR):
+			jobs.append([id, w, MazeLevels.LAB_DIR])
 	for job: Array in jobs:
-		var lv := MazeLevels.load_level(job[0])
+		var lv := MazeLevels.load_level(job[0], job[2] if job.size() > 2 else MazeLevels.DIR)
 		var skin := MazeSkins.skin(job[1])
 		var pal: Dictionary = skin["pal"]
 		var plain: Dictionary = skin.duplicate()
@@ -261,10 +265,15 @@ func _lip_at_a_glance() -> void:
 			for x in lv.width:
 				var cell := Vector2i(x, y)
 				var kind := lv.cell(x, y)
-				if kind != MazeLevel.Cell.SOLID and kind != MazeLevel.Cell.NO_RING:
-					continue
 				var n := MazeStaticLayer.CHUNK
 				var key := Vector2i(x / n, y / n)
+				if MazeSlope.is_slope(kind):
+					if not chunks.has(key):
+						chunks[key] = MazeTileShapes.chunk(lv, plain, {}, key.x, key.y)
+					bad_plain.append_array(_slope_samples(lv, cell, chunks[key], lip, base, job))
+					continue
+				if kind != MazeLevel.Cell.SOLID and kind != MazeLevel.Cell.NO_RING:
+					continue
 				if not chunks.has(key):
 					chunks[key] = MazeTileShapes.chunk(lv, plain, {}, key.x, key.y)
 				var list: Array = chunks[key]
@@ -310,6 +319,24 @@ func _lip_at_a_glance() -> void:
 		"S7 every ring face shows contour, lip and a dark edge (%d samples, bad %s)" % [runs, bad_lip.slice(0, 4)]
 	)
 	_check.call(bad_plain.is_empty(), "S7 nothing lip-like where no ring can go (bad %s)" % [bad_plain.slice(0, 4)])
+
+
+## samples along a slope surface, 0 to 16 px under it: nothing lip-like (R34)
+func _slope_samples(lv: MazeLevel, cell: Vector2i, list: Array, lip: Color, base: Color, job: Array) -> Array:
+	var bad := []
+	var kind := lv.cell(cell.x, cell.y)
+	var near := _near(list, Rect2(Vector2(cell) * 40.0, Vector2(40, 40)).grow(2.0))
+	for i in 9:
+		var lx := 2.0 + i * 4.5
+		var sy := MazeSlope.surface(kind, 0, int(lx * 1000.0)) / 1000.0
+		for d in [1.0, 4.0, 8.0, 12.0, 15.0]:
+			var q := Vector2(cell) * 40.0 + Vector2(lx, sy + d)
+			if q.y > float(cell.y + 1) * 40.0:
+				continue
+			var c := _colour_at(near, q, base)
+			if not _same_colour(c, base) and MazeArt.contrast(lip, c) < 1.3:
+				bad.append("%s %s slope %s at %s" % [job[0], job[1], cell, q])
+	return bad
 
 
 ## true when the sample lies within the trim of a perpendicular ring face (a convex corner) or a corner joint
@@ -383,6 +410,10 @@ func _maps() -> Array:
 		var lv := MazeLevels.load_level(id)
 		for w in MazeWorlds.COUNT:
 			out.append([id, w, lv])
+	for id in MazeLevels.ids(MazeLevels.LAB_DIR):
+		var lv := MazeLevels.load_level(id, MazeLevels.LAB_DIR)
+		for w in MazeWorlds.COUNT:
+			out.append([id, w, lv])
 	var random := _random_level()
 	for w in MazeWorlds.COUNT:
 		out.append(["random", w, random])
@@ -447,11 +478,12 @@ func _never_larger() -> void:
 							bad.append("slab %s %s %s" % [job[0], job[1], sl])
 		var door := Rect2(Vector2(lv.finish) * 40.0, Vector2(40, 40))
 		var parts: Array[Dictionary] = []
-		MazeTileShapes._door(parts, skin["pal"], door.position)
+		MazeTileShapes._door(parts, skin, door.position)
 		if not _inside_rect(parts, door):
 			bad.append("door %s %s" % [job[0], job[1]])
 	for shape in MazeSkin.SPIKE_SHAPES:
-		var skin: Dictionary = MazeSkins.skin(MazeSkin.SPIKE_SHAPES.find(shape)).duplicate()
+		var skin: Dictionary = MazeSkins.skin(0).duplicate()
+		skin["spikes"] = shape
 		var parts: Array[Dictionary] = []
 		MazeTileShapes._spikes(parts, skin, Vector2.ZERO)
 		if not _inside_rect(parts, Rect2(0, 0, 40, 40)):
@@ -758,6 +790,8 @@ func _spikes_rings() -> void:
 		"crystal": PackedVector2Array(
 			[Vector2(1, 40), Vector2(4, 27), Vector2(8, 20), Vector2(12, 20), Vector2(16, 27), Vector2(19, 40)]
 		),
+		"needle": PackedVector2Array([Vector2(4, 40), Vector2(8, 20), Vector2(12, 40)]),
+		"shard": PackedVector2Array([Vector2(1, 40), Vector2(2, 28), Vector2(7, 21), Vector2(10, 40)]),
 	}
 	for w in MazeWorlds.COUNT:
 		var skin := MazeSkins.skin(w)

@@ -38,5 +38,28 @@ static func contrast(a: Color, b: Color) -> float:
 	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
 
 
+## sRGB to CIELAB, D65 (design 23.11.4)
+static func lab(c: Color) -> Vector3:
+	var r := _lin(c.r)
+	var g := _lin(c.g)
+	var b := _lin(c.b)
+	var x := (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047
+	var y := 0.2126729 * r + 0.7151522 * g + 0.0721750 * b
+	var z := (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883
+	var fx := _lab_f(x)
+	var fy := _lab_f(y)
+	var fz := _lab_f(z)
+	return Vector3(116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz))
+
+
+## CIE76 colour difference: distance in Lab
+static func delta_e(a: Color, b: Color) -> float:
+	return lab(a).distance_to(lab(b))
+
+
+static func _lab_f(t: float) -> float:
+	return pow(t, 1.0 / 3.0) if t > 0.008856 else 7.787 * t + 16.0 / 116.0
+
+
 static func _lin(v: float) -> float:
 	return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)

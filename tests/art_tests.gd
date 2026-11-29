@@ -16,7 +16,8 @@ const HITBOX := Rect2(-15.0, -32.0, 30.0, 32.0)
 const H := preload("res://tests/helpers.gd")
 const HASH_PINS := [0, 2476996174, 1019855091, 3867735071]
 const DECOR_PINS := {
-	0: "crack:26 pillar:6 relief:4 sand:6 torch:2", 1: "arch:3 crack:11 torch:1 vine:9", 2: "glow:4 spot:9"
+	0: "crack:26 pillar:6 relief:4 sand:6 torch:2", 1: "arch:3 crack:11 torch:1 vine:9", 2: "glow:4 spot:9",
+	3: "", 4: "", 5: "", 6: "", # the roof cities have a skyline instead of ruin decor (23.11.5)
 }
 
 var _check: Callable
@@ -414,13 +415,23 @@ func _worlds() -> void:
 		ok = ok and MazeWorlds.for_number(n) == MazeWorlds.World.TEMPLE
 	for n in [4, 5, 6]:
 		ok = ok and MazeWorlds.for_number(n) == MazeWorlds.World.JUNGLE
-	for n in [7, 8, 9, 10, 40]:
+	for n in [7, 8, 9]:
 		ok = ok and MazeWorlds.for_number(n) == MazeWorlds.World.CAVE
+	for n in [10, 11, 12]:
+		ok = ok and MazeWorlds.for_number(n) == MazeWorlds.World.AMSTERDAM
+	for n in [13, 14, 15]:
+		ok = ok and MazeWorlds.for_number(n) == MazeWorlds.World.ANDALUSIA
+	for n in [16, 17, 18]:
+		ok = ok and MazeWorlds.for_number(n) == MazeWorlds.World.FES
+	for n in [19, 20, 21, 22, 40]:
+		ok = ok and MazeWorlds.for_number(n) == MazeWorlds.World.LONDON
 	_check.call(ok, "A8 worlds per series position")
 	_check.call(MazeWorlds.for_number(0) == MazeWorlds.World.TEMPLE, "A8 position 0 stays in the temple")
 	_check.call(
 		MazeWorlds.from_name("jungle") == MazeWorlds.World.JUNGLE and MazeWorlds.from_name("cave") == 2
-		and MazeWorlds.from_name("temple") == 0 and MazeWorlds.from_name("moon") == -1,
+		and MazeWorlds.from_name("temple") == 0 and MazeWorlds.from_name("moon") == -1
+		and MazeWorlds.from_name("amsterdam") == 3 and MazeWorlds.from_name("andalusia") == 4
+		and MazeWorlds.from_name("fes") == 5 and MazeWorlds.from_name("london") == 6,
 		"A8 world names"
 	)
 	_check.call(MazeWorlds.palette(99) == MazeWorlds.palette(MazeWorlds.World.TEMPLE), "A8 an unknown world gives the temple palette")

@@ -37,6 +37,10 @@ func build(lv: MazeLevel, world_id: int, layer_kind: int) -> void:
 	_pal = _skin["pal"]
 	_back_items.clear()
 	_cracks.clear()
+	if kind == Kind.BACK:
+		for item in MazeDecor.skyline(lv, world_id):
+			var list := MazeDecor.shapes(item, _pal)
+			_back_items.append({"bounds": MazeDecor.bounds(list), "shapes": list})
 	for item in MazeDecor.plan(lv, world_id):
 		var list := MazeDecor.shapes(item, _pal)
 		if item["layer"] == "back" and kind == Kind.BACK:
@@ -158,6 +162,8 @@ func _draw_back_cell(ci: Node2D, x: int, y: int) -> void:
 			if MazeArt.chance(x, y, SALT_BACK_V, 40):
 				var vx := 8.0 + MazeArt.pick(x, y, SALT_BACK_V + 100, 3) * 12.0
 				ci.draw_line(o + Vector2(vx, 1), o + Vector2(vx, T), col, LINE_W)
+		"sky":
+			pass # the gradient and the skyline are all there is
 		"strata":
 			if MazeArt.chance(x, y, SALT_STRATA, 35):
 				var len := 20.0 + MazeArt.pick(x, y, SALT_STRATA + 100, 3) * 6.0

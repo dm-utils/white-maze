@@ -8,6 +8,7 @@ enum Corner { TL, TR, BR, BL }
 enum Mode { OUTER, INNER, STONE, SLAB } # which insets an outline uses (21.5.1)
 
 const FORMAT := 1
+const FORMAT_ROOFS := 2 # format 1 plus the keys of 23.11.1
 const T := 40
 const CONTOUR_W := 3.0 # dark band inside the edge towards air, spikes and X
 const SEAM_W := 1.5 # per side of a # / X seam
@@ -34,20 +35,34 @@ const LIP_TINTS := {
 	"sand": ["#F3E0AE", "#F8E6B2", "#CFAE70"], # lip, lip_hi, lip_lo
 	"moss": ["#9BD36A", "#B8E68A", "#6A9E45"],
 	"frost": ["#A9C6E4", "#B9D2EC", "#7B98BA"],
+	"stone": ["#EAD6A2", "#F2E0B0", "#BFA672"],
+	"lime": ["#F4DEB0", "#F8E6BE", "#D0B27C"],
+	"plaster": ["#F0D9A6", "#F5E2B6", "#C7AC76"],
+	"cornice": ["#E6D5A4", "#EEDFB2", "#BDAB7A"],
 }
-const SPIKE_SHAPES := ["spear", "thorn", "crystal"]
-const BACK_PATTERNS := ["masonry", "courses", "strata"]
-const MOTIFS := ["glyph", "moss", "crack", "crystal"]
+const SPIKE_SHAPES := ["spear", "thorn", "crystal", "needle", "shard"]
+const BACK_PATTERNS := ["masonry", "courses", "strata", "sky"]
+const MOTIFS := ["glyph", "moss", "crack", "crystal", "putlog", "soot"]
+const ROOF_STYLES := ["plain", "glazed", "pantile", "plaster", "slate"]
+const DOOR_SHAPES := ["post", "fanlight", "arch", "horseshoe", "hatch"]
+const X_PATTERNS := ["plain", "window", "azulejo", "zellige", "lead"]
+const SKYLINES := ["none", "gables", "village", "medina", "towers"]
+const HAZARD_DELTA_E := 35.0 # C16
+const DARK_SKY_MAX := 0.05 # C17
 const BONDS := ["running", "stack"]
 const PALETTE_KEYS := [
 	"void", "back_top", "back_bottom", "back_line", "back_decor", "block", "block_hi", "block_lo", "joint", "mortar",
 	"speck", "motif", "noring", "noring_hi", "noring_lo", "noring_edge", "sheen", "detail", "light",
+]
+const PALETTE_KEYS_2 := [
+	"roof", "roof_hi", "roof_lo", "cap", "cap_hi", "cap_lo", "pattern_a", "pattern_b", "back_far",
 ]
 const ENGINE_KEYS := [
 	"contour", "outline", "lip_hi", "lip_lo", "door_frame", "door_light", "ring", "hazard", "hazard_hi",
 	"hazard_dark", "hazard_line", "trim", "floor_rim",
 ]
 const PACK_KEYS := ["format", "id", "names", "palette", "lip", "spikes", "back", "stones", "rim", "motifs", "tufts"]
+const PACK_KEYS_2 := ["roof", "door", "xpattern", "cap", "skyline"]
 const STONE_KEYS := ["pair", "big", "bond", "chamfer", "bevel", "shade", "mortar"]
 const RIM_KEYS := ["wall", "ceiling", "chip"]
 const SALT_RIM := 60 # + face (60..63)
@@ -81,22 +96,24 @@ const CORNER_POS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1,
 ## empty when usable; one line per problem, "<path>: <problem>"
 static func validate(pack: Dictionary) -> PackedStringArray:
 	var err := PackedStringArray()
+	var fmt := _format_of(pack)
+	var keys: Array = PACK_KEYS + (PACK_KEYS_2 if fmt == FORMAT_ROOFS else [])
 	for key: Variant in pack:
 		if str(key) in ENGINE_KEYS:
 			err.append("%s: engine-owned" % key)
-		elif str(key) not in PACK_KEYS:
+		elif str(key) not in keys:
 			err.append("%s: unknown key" % key)
-	for key in PACK_KEYS:
+	for key in keys:
 		if not pack.has(key):
 			err.append("%s: missing" % key)
 	if not err.is_empty():
 		return err
-	if not _is_int(pack["format"]) or int(pack["format"]) != FORMAT:
-		err.append("format: must be %d" % FORMAT)
+	if fmt == 0:
+		err.append("format: must be %d or %d" % [FORMAT, FORMAT_ROOFS])
 	if not (pack["id"] is String) or not _id_ok(pack["id"]):
 		err.append("id: must match ^[a-z0-9-]{1,32}$")
 	_validate_names(pack["names"], err)
-	_validate_palette(pack["palette"], err)
+	_validate_palette(pack["palette"], err, fmt)
 	if not (pack["lip"] is String) or not LIP_TINTS.has(pack["lip"]):
 		err.append("lip: unknown tint")
 	if pack["spikes"] not in SPIKE_SHAPES:
@@ -108,15 +125,35 @@ static func validate(pack: Dictionary) -> PackedStringArray:
 	_validate_motifs(pack["motifs"], err)
 	if not (pack["tufts"] is bool):
 		err.append("tufts: must be a boolean")
+	if fmt == FORMAT_ROOFS:
+		if pack["roof"] not in ROOF_STYLES:
+			err.append("roof: unknown style")
+		if pack["door"] not in DOOR_SHAPES:
+			err.append("door: unknown shape")
+		if pack["xpattern"] not in X_PATTERNS:
+			err.append("xpattern: unknown pattern")
+		if not (pack["cap"] is bool):
+			err.append("cap: must be a boolean")
+		if pack["skyline"] not in SKYLINES:
+			err.append("skyline: unknown skyline")
 	if err.is_empty():
 		err.append_array(check_palette(resolve(pack)["pal"]))
 	return err
+
+
+## 1 or 2, 0 when the pack names no valid format
+static func _format_of(pack: Dictionary) -> int:
+	var f: Variant = pack.get("format")
+	if _is_int(f) and (int(f) == FORMAT or int(f) == FORMAT_ROOFS):
+		return int(f)
+	return 0
 
 
 ## numbers clamped, colours parsed, engine keys added; expects a pack that passes validate
 static func resolve(pack: Dictionary) -> Dictionary:
 	var pal := {}
 	var src: Dictionary = pack["palette"]
+	var roofs := _format_of(pack) == FORMAT_ROOFS
 	for key in PALETTE_KEYS:
 		pal[key] = Color(str(src[key]))
 	var tint: Array = LIP_TINTS[pack["lip"]]
@@ -125,9 +162,20 @@ static func resolve(pack: Dictionary) -> Dictionary:
 	pal["lip_lo"] = Color(tint[2])
 	pal["contour"] = (pal["block"] as Color).darkened(CONTOUR_DARKEN)
 	pal["door_frame"] = (pal["block"] as Color).lightened(DOOR_FRAME_LIGHTEN)
-	pal["roof"] = (pal["block"] as Color).darkened(ROOF_DARKEN)
-	pal["roof_hi"] = pal["block"]
-	pal["roof_lo"] = (pal["block"] as Color).darkened(ROOF_LO_DARKEN)
+	if roofs:
+		for key in PALETTE_KEYS_2:
+			pal[key] = Color(str(src[key]))
+	else:
+		# format 1 resolves the roof keys from its own values, so the ruins look as before
+		pal["roof"] = (pal["block"] as Color).darkened(ROOF_DARKEN)
+		pal["roof_hi"] = pal["block"]
+		pal["roof_lo"] = (pal["block"] as Color).darkened(ROOF_LO_DARKEN)
+		pal["cap"] = pal["block"]
+		pal["cap_hi"] = pal["block_hi"]
+		pal["cap_lo"] = pal["block_lo"]
+		pal["pattern_a"] = pal["noring_hi"]
+		pal["pattern_b"] = pal["noring_lo"]
+		pal["back_far"] = pal["back_decor"]
 	var st: Dictionary = pack["stones"]
 	var rim: Dictionary = pack["rim"]
 	var motifs: Array = []
@@ -139,6 +187,11 @@ static func resolve(pack: Dictionary) -> Dictionary:
 		"spikes": str(pack["spikes"]),
 		"back": str(pack["back"]),
 		"tufts": bool(pack["tufts"]),
+		"roof": str(pack["roof"]) if roofs else "plain",
+		"door": str(pack["door"]) if roofs else "post",
+		"xpattern": str(pack["xpattern"]) if roofs else "plain",
+		"cap": bool(pack["cap"]) if roofs else false,
+		"skyline": str(pack["skyline"]) if roofs else "none",
 		"stones":
 		{
 			"pair": clampi(int(st["pair"]), 0, 100),
@@ -192,6 +245,10 @@ static func check_palette(
 	for c in lighter:
 		if MazeArt.luminance(lip) <= MazeArt.luminance(c) or MazeArt.contrast(lip, c) < 1.3:
 			err.append("C3: lip is not the lightest colour (%s)" % c.to_html(false))
+	for key in PALETTE_KEYS_2:
+		var c: Color = pal[key]
+		if MazeArt.luminance(lip) <= MazeArt.luminance(c) or MazeArt.contrast(lip, c) < 1.3:
+			err.append("C22: lip is not the lightest colour (%s %s)" % [key, c.to_html(false)])
 	var lum := func(key: String) -> float: return MazeArt.luminance(pal[key])
 	var order := [
 		["block_lo", "block"], ["block", "block_hi"], ["joint", "block"], ["mortar", "block_lo"],
@@ -219,10 +276,11 @@ static func check_palette(
 		err.append("C8: lip against noring_hi below 2.0")
 	for key: String in pal:
 		var c: Color = pal[key]
+		var new_key := key in PALETTE_KEYS_2
 		if _near_white(c):
-			err.append("C11: %s is near white" % key)
+			err.append("%s: %s is near white" % ["C22" if new_key else "C11", key])
 		if _near_hazard(c):
-			err.append("C12: %s is near the hazard hue" % key)
+			err.append("%s: %s is near the hazard hue" % ["C22" if new_key else "C12", key])
 	if MazeArt.contrast(pal["door_frame"], top) < 2.0:
 		err.append("C14: door frame against the back wall below 2.0")
 	for tint_name: String in tints:
@@ -232,7 +290,45 @@ static func check_palette(
 				err.append("C15: lip tint %s is near white or the hazard" % tint_name)
 	if MazeArt.luminance(pin_line) >= MazeArt.luminance(MazeWorlds.HAZARD_DARK):
 		err.append("C15: the pin outline is not darker than the dark pin")
+	_check_roofs(pal, err)
 	return err
+
+
+## C16 to C22 (23.11.4)
+static func _check_roofs(pal: Dictionary, err: PackedStringArray) -> void:
+	var lip: Color = pal["lip"]
+	var top: Color = pal["back_top"]
+	var bottom: Color = pal["back_bottom"]
+	for key in ["block", "cap", "roof"]:
+		if MazeArt.delta_e(MazeWorlds.HAZARD, pal[key]) < HAZARD_DELTA_E:
+			err.append("C16: %s is too close to the hazard red (delta E below %d)" % [key, int(HAZARD_DELTA_E)])
+	for back: Color in [top, bottom]:
+		if MazeArt.luminance(back) > DARK_SKY_MAX:
+			err.append("C17: the sky is not dark")
+		if MazeArt.contrast(pal["roof"], back) < 1.5:
+			err.append("C19: roof against the back wall below 1.5")
+		if MazeArt.contrast(pal["back_far"], back) > 1.6:
+			err.append("C21: back_far above 1.6 against the back wall")
+	var cap: Color = pal["cap"]
+	if MazeArt.contrast(lip, cap) < 1.8:
+		err.append("C18: lip against cap below 1.8")
+	if not _ordered(pal["cap_lo"], cap, pal["cap_hi"]):
+		err.append("C18: cap shades are not ordered")
+	var roof: Color = pal["roof"]
+	if not _ordered(pal["roof_lo"], roof, pal["roof_hi"]):
+		err.append("C19: roof shades are not ordered")
+	if MazeArt.contrast(lip, pal["roof_hi"]) < 1.8:
+		err.append("C19: lip against roof_hi below 1.8")
+	for key in ["pattern_a", "pattern_b"]:
+		var c: Color = pal[key]
+		if MazeArt.contrast(lip, c) < 1.8 or MazeArt.luminance(lip) <= MazeArt.luminance(c):
+			err.append("C20: lip against %s below 1.8" % key)
+	if MazeArt.contrast(pal["pattern_a"], pal["noring"]) > 2.5:
+		err.append("C20: pattern_a is loud against the X slab")
+
+
+static func _ordered(lo: Color, mid: Color, hi: Color) -> bool:
+	return MazeArt.luminance(lo) < MazeArt.luminance(mid) and MazeArt.luminance(mid) < MazeArt.luminance(hi)
 
 
 static func _near_white(c: Color) -> bool:
@@ -284,16 +380,17 @@ static func _validate_names(names: Variant, err: PackedStringArray) -> void:
 			err.append("names.%s: must be a non-empty string" % lang)
 
 
-static func _validate_palette(pal: Variant, err: PackedStringArray) -> void:
+static func _validate_palette(pal: Variant, err: PackedStringArray, fmt: int) -> void:
 	if not (pal is Dictionary):
 		err.append("palette: must be an object")
 		return
+	var keys: Array = PALETTE_KEYS + (PALETTE_KEYS_2 if fmt == FORMAT_ROOFS else [])
 	for key: Variant in pal:
 		if str(key) in ENGINE_KEYS or str(key) == "lip":
 			err.append("palette.%s: engine-owned" % key)
-		elif str(key) not in PALETTE_KEYS:
+		elif str(key) not in keys:
 			err.append("palette.%s: unknown key" % key)
-	for key in PALETTE_KEYS:
+	for key in keys:
 		if not pal.has(key):
 			err.append("palette.%s: missing" % key)
 		elif not _hex_ok(pal[key]):

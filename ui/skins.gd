@@ -62,7 +62,120 @@ const CAVE := {
 	"tufts": false,
 }
 
-const PACKS := [TEMPLE, JUNGLE, CAVE]
+# Rooftop packs (design 23.11.6): format 2, a fixed time of day with a dark sky per city
+const AMSTERDAM := {
+	"format": 2,
+	"id": "amsterdam",
+	"names": {"nl": "Amsterdam", "en": "Amsterdam"},
+	"palette": {
+		"void": "#10151B", "back_top": "#1F2833", "back_bottom": "#11161D", "back_line": "#252F3B",
+		"back_decor": "#283240", "block": "#7D5C47", "block_hi": "#947158", "block_lo": "#5D4435",
+		"joint": "#5D4435", "mortar": "#2A1C17", "speck": "#8A6A55", "motif": "#5D4435",
+		"noring": "#3E5470", "noring_hi": "#5A7598", "noring_lo": "#2A3A50", "noring_edge": "#2A3A50",
+		"sheen": "#9DB3CF", "detail": "#7F93A8", "light": "#FFC873",
+		"roof": "#4A5060", "roof_hi": "#6A7182", "roof_lo": "#30343E",
+		"cap": "#7D5C47", "cap_hi": "#947158", "cap_lo": "#5D4435",
+		"pattern_a": "#5A7598", "pattern_b": "#2A3A50", "back_far": "#222B37",
+	},
+	"lip": "stone",
+	"spikes": "needle",
+	"back": "sky",
+	"stones": {"pair": 55, "big": 0, "bond": "running", "chamfer": 3.0, "bevel": 2.5, "shade": 0.08, "mortar": 2.5},
+	"rim": {"wall": 2, "ceiling": 2, "chip": 3},
+	"motifs": [{"kind": "glyph", "chance": 4}],
+	"tufts": false,
+	"roof": "glazed",
+	"door": "fanlight",
+	"xpattern": "window",
+	"cap": false,
+	"skyline": "gables",
+}
+
+const ANDALUSIA := {
+	"format": 2,
+	"id": "andalusia",
+	"names": {"nl": "Andalusie", "en": "Andalusia"},
+	"palette": {
+		"void": "#120D18", "back_top": "#342544", "back_bottom": "#1B1325", "back_line": "#382A47",
+		"back_decor": "#3E2E4C", "block": "#A797AC", "block_hi": "#BAACBF", "block_lo": "#84778E",
+		"joint": "#8E8098", "mortar": "#463C50", "speck": "#9A8BA0", "motif": "#8E8098",
+		"noring": "#2F4F8E", "noring_hi": "#4A6DB0", "noring_lo": "#203868", "noring_edge": "#203868",
+		"sheen": "#A9C1EA", "detail": "#E8B07A", "light": "#FFB45A",
+		"roof": "#B9824E", "roof_hi": "#CE9A63", "roof_lo": "#8A5D36",
+		"cap": "#B9824E", "cap_hi": "#CE9A63", "cap_lo": "#8A5D36",
+		"pattern_a": "#6385C4", "pattern_b": "#B8923E", "back_far": "#382A47",
+	},
+	"lip": "lime",
+	"spikes": "shard",
+	"back": "sky",
+	"stones": {"pair": 40, "big": 0, "bond": "stack", "chamfer": 6.0, "bevel": 2.0, "shade": 0.05, "mortar": 2.0},
+	"rim": {"wall": 1, "ceiling": 1, "chip": 3},
+	"motifs": [{"kind": "crack", "chance": 10}],
+	"tufts": false,
+	"roof": "pantile",
+	"door": "arch",
+	"xpattern": "azulejo",
+	"cap": true,
+	"skyline": "village",
+}
+
+const FES := {
+	"format": 2,
+	"id": "fes",
+	"names": {"nl": "Fes", "en": "Fes"},
+	"palette": {
+		"void": "#0B0A14", "back_top": "#26213C", "back_bottom": "#120F1E", "back_line": "#2D2848",
+		"back_decor": "#342E50", "block": "#AE8870", "block_hi": "#C29E85", "block_lo": "#876752",
+		"joint": "#8F705C", "mortar": "#45342A", "speck": "#9E7B65", "motif": "#6E5444",
+		"noring": "#1F6A5D", "noring_hi": "#2F8A79", "noring_lo": "#134840", "noring_edge": "#134840",
+		"sheen": "#8FD3C4", "detail": "#6A5F8A", "light": "#FFB45A",
+		"roof": "#8A6A56", "roof_hi": "#A07E68", "roof_lo": "#6C5242",
+		"cap": "#AE8870", "cap_hi": "#C29E85", "cap_lo": "#876752",
+		"pattern_a": "#45A893", "pattern_b": "#0E3A33", "back_far": "#2D2848",
+	},
+	"lip": "plaster",
+	"spikes": "thorn",
+	"back": "sky",
+	"stones": {"pair": 30, "big": 40, "bond": "stack", "chamfer": 6.0, "bevel": 3.0, "shade": 0.10, "mortar": 2.0},
+	"rim": {"wall": 3, "ceiling": 3, "chip": 5},
+	"motifs": [{"kind": "putlog", "chance": 35}],
+	"tufts": false,
+	"roof": "plaster",
+	"door": "horseshoe",
+	"xpattern": "zellige",
+	"cap": false,
+	"skyline": "medina",
+}
+
+const LONDON := {
+	"format": 2,
+	"id": "london",
+	"names": {"nl": "Londen", "en": "London"},
+	"palette": {
+		"void": "#0E1118", "back_top": "#1A1F2D", "back_bottom": "#262C3A", "back_line": "#252B3B",
+		"back_decor": "#353D52", "block": "#8A7D60", "block_hi": "#A19473", "block_lo": "#695F49",
+		"joint": "#6C624B", "mortar": "#2C2820", "speck": "#7A6F56", "motif": "#4A4436",
+		"noring": "#46506A", "noring_hi": "#636F8D", "noring_lo": "#2E3548", "noring_edge": "#2E3548",
+		"sheen": "#A3B5D3", "detail": "#6A7488", "light": "#FFD08A",
+		"roof": "#46506A", "roof_hi": "#636F8D", "roof_lo": "#2E3548",
+		"cap": "#8A7D60", "cap_hi": "#A19473", "cap_lo": "#695F49",
+		"pattern_a": "#636F8D", "pattern_b": "#2E3548", "back_far": "#323A4D",
+	},
+	"lip": "cornice",
+	"spikes": "spear",
+	"back": "sky",
+	"stones": {"pair": 55, "big": 0, "bond": "running", "chamfer": 3.0, "bevel": 2.5, "shade": 0.10, "mortar": 2.5},
+	"rim": {"wall": 2, "ceiling": 2, "chip": 4},
+	"motifs": [{"kind": "soot", "chance": 30}],
+	"tufts": false,
+	"roof": "slate",
+	"door": "hatch",
+	"xpattern": "lead",
+	"cap": false,
+	"skyline": "towers",
+}
+
+const PACKS := [TEMPLE, JUNGLE, CAVE, AMSTERDAM, ANDALUSIA, FES, LONDON]
 
 static var _cache := {}
 

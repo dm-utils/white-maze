@@ -38,12 +38,16 @@ else
 	fail=1
 fi
 
+# every finish script found is replayed in the GDScript simulation (once, after the calibrations)
+: >$out/finishes.txt
+
 # <expect finish|none> <level> <extra rings> <weight> <nodes>
 calibrate() {
 	local result
 	result=$($out/maze_solver search $out/levels.txt --level="$2" --rings="$3" --weight="$4" --nodes="$5")
 	if grep -q "FINISH script" <<<"$result"; then
 		got=finish
+		echo "$2|$3|$(sed -n 's/.*FINISH script //p' <<<"$result" | head -1)" >>$out/finishes.txt
 	else
 		got=none
 	fi
@@ -65,13 +69,23 @@ calibrate finish l006 "5,21,up;9,17,up;13,13,up;17,9,up" 1 300000
 calibrate finish l007 "10,9,right;27,12,up" 1 300000
 calibrate finish l008 "0,6,right;10,13,up" 1 3000000
 calibrate finish l009 "8,13,up;11,13,up;10,6,right;20,13,up" 2 3000000
-calibrate finish lab01 "10,12,up;37,15,up" 1 300000
+calibrate finish lab01 "37,15,up" 1 300000
 calibrate finish lab02 "" 1 300000
 calibrate finish lab03 "17,15,up" 1 300000
 # without extra rings only l001 (finding B1 of the test report of 2026-11-21) and the lab have a route
 calibrate finish l001 "" 3 1000000
 for id in l002 l003 l004 l005 l006 l007 l008 l009; do
 	calibrate none "$id" "" 1 300000
+done
+
+godot_run res://tools/replay_finishes.gd -- --levels=$out/levels.txt --cases=$out/finishes.txt
+
+# bad arguments are refused (exit 2)
+for bad in "--part=3/3" "--part=-1/3" "--nodes=0" "--nodes=999999999"; do
+	if $out/maze_solver search $out/levels.txt --level=lab01 "$bad" >/dev/null 2>&1; then
+		echo "solver accepted $bad"
+		fail=1
+	fi
 done
 
 # speed: nodes per second on l005 with one of its two rings (no route, so the node limit is reached), startup of

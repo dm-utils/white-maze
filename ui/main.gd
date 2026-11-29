@@ -2,7 +2,7 @@ class_name MazeMain
 extends Control
 ## Root scene: parses the debug arguments, opens the profile and switches between level select and game.
 ## Debug (after --): --level=<id> --all-levels --lang=nl|en --touch --safe=l,t,r,b --profile=<path> --print-run
-## --keys=<script> --solve --aim=<index> --pause --camera=door|overview --world=temple|jungle|cave --fps --shot=<png>
+## --keys=<script> --solve --aim=<index> --pause --camera=door|overview --world=temple|jungle|cave|amsterdam|andalusia|fes|london --fps --shot=<png>
 ## --speed=<50-150> (percent of 60 ticks per second, overrides the level curve)
 ## --chain-t=<seconds> (freeze the result chain at that time) --reduced-motion (no chain animation)
 ## --chain-export (the result shows only the share card) --demo-profile (with --shot: finished levels from the

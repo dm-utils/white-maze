@@ -1083,7 +1083,7 @@ Lab series (`levels/lab/`, format 2, `sky`, solutions in `tests/solutions.json`)
 
 | Id | Size | Par | Solution | Content |
 |---|---|---|---|---|
-| lab01 | 48 x 18 | 2 | 314 ticks, 2 rings | floor ring over a steep ridge, slide down the far side, jump at the eave, slide to a gutter with a ring thrown while sliding, leap to the door |
+| lab01 | 48 x 18 | 1 | 333 ticks, 1 ring | jump the steep ridge, slide down the far side, jump at the eave, slide to a gutter with a ring thrown while sliding, leap to the door (par was 2 until phase C, see there) |
 | lab02 | 40 x 14 | 0 | 290 ticks, 0 rings | gentle tiers up and down, a gentle ridge, a gentle slope into a wall (jump), a gentle descent |
 | lab03 | 36 x 17 | 1 | 172 ticks, 1 ring | steep roof into a gentle one, a spike at the low end, a floor ring thrown while sliding, leap to a ledge |
 
@@ -1209,7 +1209,7 @@ with 16 cores, one thread):
 | l007 | 10,9,right; 27,12,up | 1 | 263876 | 0.9 s |
 | l008 | 0,6,right; 10,13,up | 1 | 778883 | 4 s (300000 nodes is not enough) |
 | l009 | 8,13,up; 11,13,up; 10,6,right; 20,13,up | 2 | 666470 | 3.3 s (weight 1: 845339) |
-| lab01 | 10,12,up; 37,15,up | 1 | 391 | 13 ms |
+| lab01 | 37,15,up | 1 | 391 | 13 ms (par 1 since phase C; two rings `10,12,up; 37,15,up` also finish) |
 | lab02 | none | 1 | 378 | 13 ms |
 | lab03 | 17,15,up | 1 | 536 | 15 ms |
 
@@ -1243,7 +1243,7 @@ a lead that needs the check of throwability.
   ring on `(37, 15)` thrown at tick 226 in direction 134 the level is finished in 333 ticks with 1 ring and no death
   (`R4 RJ4 J4 RJ56 R4 RJ4 R12 RJ12 R4 RJ4 R4 RJ20 R4 RJ90 T134 RJ22 R4 J4 RJ4 R12 RJ60 R1`; 205 throw moments of 274
   candidates finish). The steep ridge can be jumped without the floor ring on `(10, 12)`. Par of lab01 is 1 on the
-  current simulation (the lab is a test series, so nothing changed here; for the owner or the architect).
+  current simulation; fixed in phase C (card #048): par 1, the stored solution is the route above.
 - **l001 has a route with 0 rings** (`maze_solver search --level=l001 --weight=3 --nodes=1000000`, 272622 nodes): this is
   finding B1 of the test report of 2026-11-21, still open.
 - lab03 (par 1) has no 0-ring route within 300000 nodes; lab02 is par 0.
@@ -1257,3 +1257,43 @@ while 14 other solver threads and the screenshots were running; `maze_solver` al
 **Rule.** `docs/conventions.md` (Simulation rules) says that a change of movement in `sim/sim.gd` or `sim/slope.gd` changes
 `maze_solver.cpp` in the same commit; CI runs `tools/check_solver.sh` after the par calibration (needs `g++`, present on
 `ubuntu-24.04`).
+
+### Phase C (card #048, branch `feature/roofs-c`)
+
+**C2: Andalusia and Fes tuned by eye** (shots `andalusia-*`, `fes-*` of `tools/shots.txt`, plus `l009` and `l003` in
+overview for the `X` patterns). Only palette values of `ui/skins.gd` change; every rule of 23.11.4 still passes.
+
+- **Andalusia sky.** `back_top` `#2D2138` -> `#342544`, `back_bottom` `#171120` -> `#1B1325`, `back_line` and `back_far`
+  `#33263F` -> `#382A47`, `back_decor` `#3A2C47` -> `#3E2E4C`. Reason: the dusk read as near black next to the lilac
+  stone and the village skyline was invisible. A stronger lift (`#3A2A4A` top, `#473557` decor) failed C9 (hazard against the
+  back wall, 3.0) and C10 (`back_decor` against the back wall, 1.6); the chosen values keep the hazard at 3.2.
+- **Andalusia roof (C19).** Unchanged: `roof_hi` `#CE9A63` stays at lip contrast about 1.9, tight but above 1.8; the
+  pantile roof and the terracotta cap row read well against the lilac mass and the lime lip.
+- **Fes roof.** `roof` `#9C7A64` -> `#8A6A56`, `roof_hi` `#AE8870` -> `#A07E68`, `roof_lo` `#7A5E4C` -> `#6C5242`. Reason: the
+  plaster roof was nearly the block colour, so a slope looked like a cut-off stone; now it reads as a roof, with more
+  lip contrast against `roof_hi` than before.
+- **Fes sky.** `back_top` `#1D1A2E` -> `#26213C`, `back_bottom` `#0F0D19` -> `#120F1E`, `back_line` and `back_far`
+  `#24203A` -> `#2D2848`, `back_decor` `#2A2640` -> `#342E50`: the medina skyline is faintly visible at the bottom edge.
+- **Putlog and zellige** (Fes), azulejo (Andalusia): quiet on `l003` and `l009`, no change needed.
+- Skylines are hidden behind the mass in the lab levels (they stand at the level's bottom edge); only `*-on-l001` shows
+  a part. Looked at as designed; London (C3) remains.
+
+**C3: London tuned by eye** (shots `london-lab`, `london-on-l001`, `london-overview`, `london-phone`, plus `london-x` on `l009`
+in overview). Only palette values of `ui/skins.gd` change; every rule of 23.11.4 still passes.
+
+- **London skyline.** `back_decor` `#2B3243` -> `#353D52`, `back_far` `#252B3B` -> `#323A4D` (`back_line` stays). Reason: with
+  the start values the towers and chimney rows were all but invisible against `back_bottom`; now the towers read as a faint
+  silhouette at the bottom edge, still within C10 and C21.
+- **Unchanged and looked at:** slate roof (reads as a roof against the sky and the grey-brown mass, lip contrast fine), hatch
+  door, lead pattern (quiet on `l009`), soot motif (sparse, quiet), cornice lip. The fog band stays at `detail` alpha 0.12 and
+  is barely visible: that is the maximum of 23.11.5 and as designed. The steep roof belongs to the finale (not a C3 point).
+- Levels are unchanged (`check_levels` clean).
+- The glossary already names slate and hatch; no change.
+
+**Deviations from the table of 23.11.6** (values as built in `ui/skins.gd`; the code is the source):
+
+- **Amsterdam stone.** `block`, `block_hi`, `block_lo` are `#7D5C47`, `#947158`, `#5D4435` instead of `#7E5748`, `#956A5A`,
+  `#5E4136`; `joint` and `motif` follow `block_lo` (`#5D4435`) and `speck` is `#8A6A55` instead of `#8A6253`. `cap`,
+  `cap_hi`, `cap_lo` carry the same three stone values.
+- **Andalusia.** `pattern_a` is `#6385C4` instead of `#7C9FD6`.
+- **London.** `sheen` is `#A3B5D3` instead of `#AFC0DA`.

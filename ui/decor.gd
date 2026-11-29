@@ -36,12 +36,17 @@ const SPACED := {"relief": RELIEF_GAP, "arch": ARCH_GAP, "torch": TORCH_GAP, "gl
 const GLOW_ALPHAS := [[60.0, 0.05], [40.0, 0.06], [24.0, 0.08]]
 const CAVE_GLOW := [[40.0, 0.03], [28.0, 0.03], [16.0, 0.03]] # stacked, so the rim stays soft
 const CRACK_PERCENT := {MazeWorlds.World.TEMPLE: 25, MazeWorlds.World.JUNGLE: 12}
+const SALT_SKY := 80 # .. 89
+const SKY_CLEAR := 7.0 # px a skyline vertex keeps from a floor line (D11)
+const SKY_BASE_DROP := 20.0 # the base of an item sits below the level's bottom edge, sloping, so it is no ledge
 const KINDS_BACK := ["pillar", "relief", "arch", "torch", "glow", "vine", "sand", "spot"]
 
 
 ## every item of the level in this world, sorted by (y, x, kind); no state, no randomness
 static func plan(level: MazeLevel, world: int) -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
+	if world >= MazeWorlds.World.AMSTERDAM:
+		return items # the roof cities have their skyline (23.11.5) instead of ruin decor
 	var taken := {}
 	var last := {}
 	var is_temple := world == MazeWorlds.World.TEMPLE
@@ -68,6 +73,217 @@ static func plan(level: MazeLevel, world: int) -> Array[Dictionary]:
 	return items
 
 
+## skyline items of a level in a roof city (23.11.5): an item every 3 to 6 tiles, bases at the bottom edge; only the
+## level size and the world decide, never the cells (D12)
+static func skyline(level: MazeLevel, world: int) -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	var style: String = MazeSkins.skin(world)["skyline"]
+	if style == "none":
+		return items
+	if style == "towers":
+		items.append(
+			{"kind": "fog", "cell": Vector2i(0, level.height), "size": level.width, "layer": "back", "style": style}
+		)
+	var x := 0
+	while x < level.width:
+		var step := 3 + MazeArt.pick(x, 0, SALT_SKY, 4)
+		items.append(
+			{
+				"kind": "skyline",
+				"style": style,
+				"cell": Vector2i(x, level.height),
+				"size": step,
+				"height": 3 + MazeArt.pick(x, 0, SALT_SKY + 1, 5),
+				"far": MazeArt.pick(x, 0, SALT_SKY + 2, 2) == 0,
+				"layer": "back",
+			}
+		)
+		x += step
+	return items
+
+
+## fog of the towers skyline: the lower third of the sky, fading in towards the bottom, behind everything
+static func _fog_shapes(item: Dictionary, pal: Dictionary) -> Array[Dictionary]:
+	var c: Vector2i = item["cell"]
+	var h := float(c.y) * T
+	var top := h * 2.0 / 3.0
+	var w := float(item["size"]) * T
+	var clear := Color(pal["detail"], 0.0)
+	var fog := Color(pal["detail"], 0.12)
+	var pts := PackedVector2Array([Vector2(0, top), Vector2(w, top), Vector2(w, h), Vector2(0, h)])
+	return [{"t": "vpoly", "pts": pts, "cols": PackedColorArray([clear, clear, fog, fog])}]
+
+
+## silhouettes of one item at half scale: a row of houses, towers or minarets across its pitch
+static func _skyline_shapes(item: Dictionary, pal: Dictionary) -> Array[Dictionary]:
+	var c: Vector2i = item["cell"]
+	var style: String = item["style"]
+	var col: Color = pal["back_far"] if item["far"] else pal["back_decor"]
+	var out: Array[Dictionary] = []
+	var base := float(c.y) * T
+	var x := float(c.x) * T
+	var end := x + float(item["size"]) * T
+	var i := 0
+	while x < end:
+		var w := 28.0 + MazeArt.pick(c.x, i, SALT_SKY + 3, 4) * 6.0
+		var h := float(item["height"]) * T / 2.0 * (0.55 + 0.15 * MazeArt.pick(c.x, i, SALT_SKY + 4, 4))
+		var roll := MazeArt.pick(c.x, i, SALT_SKY + 5, 8)
+		x += _skyline_unit(out, style, roll, Vector3(x, base, 0.0), Vector2(w, h), col, pal)
+		i += 1
+	return out
+
+
+## one house, tower or cypress at (x, base); returns the width used
+static func _skyline_unit(
+	out: Array[Dictionary], style: String, roll: int, at: Vector3, size: Vector2, col: Color, pal: Dictionary
+) -> float:
+	var x := at.x
+	var base := at.y
+	var w := size.x
+	var h := size.y
+	var path: Array[Vector2] = [] # (x fraction, height fraction)
+	var crenel := false
+	match style:
+		"gables":
+			if roll == 7:
+				w = 20.0
+				h *= 1.5
+				path = [Vector2(0, 0.8), Vector2(0.1, 0.85), Vector2(0.5, 1.3), Vector2(0.9, 0.85), Vector2(1, 0.8)]
+			elif roll % 2 == 0:
+				path = [
+					Vector2(0, 0.5), Vector2(0.12, 0.52), Vector2(0.24, 0.58), Vector2(0.3, 0.7), Vector2(0.3, 0.88),
+					Vector2(0.4, 0.95), Vector2(0.5, 1.0), Vector2(0.6, 0.95), Vector2(0.7, 0.88), Vector2(0.7, 0.7),
+					Vector2(0.76, 0.58), Vector2(0.88, 0.52), Vector2(1, 0.5),
+				]
+			else:
+				path = [
+					Vector2(0, 0.45), Vector2(0.1, 0.5), Vector2(0.2, 0.62), Vector2(0.3, 0.78), Vector2(0.4, 0.92),
+					Vector2(0.5, 1.0), Vector2(0.6, 0.92), Vector2(0.7, 0.78), Vector2(0.8, 0.62), Vector2(0.9, 0.5),
+					Vector2(1, 0.45),
+				]
+		"village":
+			if roll == 7:
+				w = 18.0
+				h *= 1.3
+				for k in 9:
+					var a := PI * k / 8.0
+					path.append(Vector2(0.5 - cos(a) * 0.5, 0.8 + sin(a) * 0.2))
+			elif roll == 6:
+				w = 12.0
+				h *= 1.6
+				for k in 9:
+					var a := PI + PI * k / 8.0 # a cypress: straight sides, an ellipse on top
+					path.append(Vector2(0.5 + cos(a) * 0.5, 0.5 - sin(a) * 0.5))
+			else:
+				path = [Vector2(0, 0.5), Vector2(0.5, 0.62), Vector2(1, 0.5)]
+		"medina":
+			if roll == 7:
+				w = 14.0
+				h *= 1.5
+				path = [
+					Vector2(0, 0.95), Vector2(0.1, 1.0), Vector2(0.3, 1.0), Vector2(0.35, 1.1), Vector2(0.5, 1.25),
+					Vector2(0.65, 1.1), Vector2(0.7, 1.0), Vector2(0.9, 1.0), Vector2(1, 0.95),
+				]
+			else:
+				crenel = true
+		_:
+			if roll == 7:
+				w = 26.0
+				h *= 1.6
+				path = [Vector2(0, 0.85), Vector2(0.5, 1.3), Vector2(1, 0.85)]
+			elif roll < 3:
+				w = 22.0
+				h *= 1.3
+				path = [Vector2(0, 0.85), Vector2(0.5, 1.2), Vector2(1, 0.85)]
+			else:
+				path = [Vector2(0, 0.5), Vector2(0.5, 0.62), Vector2(1, 0.5)]
+	var top := PackedVector2Array()
+	if crenel:
+		var y := _clear_pair(base - h, 4.0)
+		var k := 0
+		while k * 9.0 < w:
+			var x0 := x + k * 9.0
+			var x1 := minf(x0 + 9.0, x + w)
+			var yy := y if k % 2 == 0 else y + 4.0
+			top.append(Vector2(x0, yy))
+			top.append(Vector2(x1, yy))
+			k += 1
+	else:
+		for q in path:
+			top.append(Vector2(x + q.x * w, base - q.y * h))
+	var pts := PackedVector2Array([Vector2(x, base + SKY_BASE_DROP)])
+	for p in top:
+		pts.append(Vector2(p.x, _clear(p.y)))
+	pts.append(Vector2(x + w, base + SKY_BASE_DROP))
+	pts.append(Vector2(x + w / 2.0, base + SKY_BASE_DROP + 4.0))
+	out.append(_poly(pts, col))
+	_skyline_extras(out, style, roll, Vector2(x, base - h), w, col, pal)
+	return w + (1.0 if style != "village" else 3.0)
+
+
+## small extras on a unit: chimneys, a clock, a dish, a lantern glow, a stork nest
+static func _skyline_extras(
+	out: Array[Dictionary], style: String, roll: int, at: Vector2, w: float, col: Color, pal: Dictionary
+) -> void:
+	match style:
+		"gables":
+			pass
+		"village":
+			if roll == 7:
+				out.append(_poly(_nest(at + Vector2(w / 2.0, -6.0)), pal["back_decor"]))
+		"medina":
+			if roll == 5:
+				out.append(_poly(_dish(at + Vector2(w * 0.4, -6.0)), pal["back_far"]))
+			if roll == 2 or roll == 4:
+				out.append(_glow(at + Vector2(w * 0.5, 10.0), 12.0, Color(pal["light"], 0.05)))
+				out.append(_glow(at + Vector2(w * 0.5, 10.0), 5.0, Color(pal["light"], 0.08)))
+		_:
+			if roll >= 3 and roll < 7:
+				for k in 2:
+					var cx := at.x + 4.0 + k * (w - 14.0)
+					out.append(_rect(Rect2(cx, _clear_pair(at.y - 14.0, 15.0), 8.0, 15.0), col))
+			if roll == 0:
+				out.append(_polyline(_cleared(_ring(at + Vector2(w / 2.0, 22.0), 6.0)), pal["back_decor"], 2.0))
+
+
+## y moved to at least SKY_CLEAR px from a multiple of 40 (D11)
+static func _clear(y: float) -> float:
+	var m := fposmod(y, T)
+	if m < SKY_CLEAR:
+		return y + SKY_CLEAR - m
+	if m > T - SKY_CLEAR:
+		return y - (m - (T - SKY_CLEAR))
+	return y
+
+
+## y of the top of a crenellation of height step, both levels clear of the floor lines
+static func _clear_pair(y: float, step: float) -> float:
+	var v := y
+	while fposmod(v, T) < SKY_CLEAR or fposmod(v, T) > T - SKY_CLEAR - step:
+		v += 1.0
+	return v
+
+
+static func _cleared(pts: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in pts:
+		out.append(Vector2(p.x, _clear(p.y)))
+	return out
+
+
+static func _nest(c: Vector2) -> PackedVector2Array:
+	return _cleared(_ellipse(c, 6.0, 3.0))
+
+
+static func _dish(c: Vector2) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := TAU * i / 10.0
+		var p := Vector2(cos(a) * 6.0, sin(a) * 3.0).rotated(-0.5)
+		pts.append(c + p)
+	return _cleared(pts)
+
+
 ## cells an item covers
 static func footprint(item: Dictionary) -> Rect2i:
 	var c: Vector2i = item["cell"]
@@ -88,6 +304,10 @@ static func shapes(item: Dictionary, pal: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var deco: Color = pal["back_decor"]
 	match item["kind"]:
+		"skyline":
+			return _skyline_shapes(item, pal)
+		"fog":
+			return _fog_shapes(item, pal)
 		"pillar":
 			var h: float = item["size"] * T
 			out.append(_rect(Rect2(o + Vector2(8, 0), Vector2(24, h)), deco))
