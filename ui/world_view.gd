@@ -32,6 +32,11 @@ const CHEVRON_W := 3.0
 const MARKER_R := 22.0 # player marker in the overview, canvas units
 const MARKER_W := 2.0
 const MARKER_ALPHA := 0.6
+const TRACE_COUNT := 3 # slide streaks behind the feet (design 23.11.7)
+const TRACE_ALPHA := 0.35
+const TRACE_W := 2.0
+const TRACE_GAP := 13.0
+const TRACE_LEN := [6.0, 14.0] # px at 240 and at 480 px/s
 
 var sim: MazeSim
 var alpha := 1.0 # render interpolation between the last two ticks
@@ -143,10 +148,36 @@ func _draw() -> void:
 	for r in sim.rings:
 		_draw_ring(r["cell"], r["face"], _flashing(r))
 	_draw_beads()
+	_draw_slide_trace()
 	_draw_player()
 	_draw_player_marker()
 	if aim_index >= 0:
 		_draw_aim()
+
+
+## up to three short streaks behind the feet along the roof line while sliding; none in frozen shots
+func slide_trace() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	if not sim.sliding() or not sim.alive() or not blend.enabled or sim.vx == 0:
+		return out
+	var kind := sim.ground_kind()
+	if kind < 0:
+		return out
+	var run := 1.0 if sim.vx > 0 else -1.0
+	var dir := Vector2(run, MazeSlope.downhill(kind) * run).normalized()
+	var speed := absf(float(sim.vx)) * 60.0 / 1000.0
+	var len := remap(clampf(speed, 240.0, 480.0), 240.0, 480.0, TRACE_LEN[0], TRACE_LEN[1])
+	var feet := player_centre() + Vector2(0.0, 16.0)
+	for k in TRACE_COUNT:
+		var from := feet - dir * (6.0 + k * TRACE_GAP)
+		out.append(PackedVector2Array([from, from - dir * len]))
+	return out
+
+
+func _draw_slide_trace() -> void:
+	var col := Color(MazeWorlds.palette(world_id)["roof_hi"], TRACE_ALPHA)
+	for seg in slide_trace():
+		draw_line(seg[0], seg[1], col, TRACE_W)
 
 
 func _flashing(r: Dictionary) -> bool:

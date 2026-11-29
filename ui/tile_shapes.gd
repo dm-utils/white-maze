@@ -11,7 +11,9 @@ const DOOR_ALPHA_TOP := 0.15
 # half extents of a motif, line widths included
 const MOTIF_HALF := {
 	"glyph": Vector2(10.5, 5.5), "moss": Vector2(9.0, 7.0), "crack": Vector2(4.0, 9.0), "crystal": Vector2(3.5, 4.0),
+	"putlog": Vector2(9.5, 1.5), "soot": Vector2(6.0, 3.0),
 }
+const SOOT_H := 6.0 # a band along the top edge of a stone
 
 
 ## primitives of chunk (cx, cy); cracks: Vector2i -> decor shapes of the crack items
@@ -79,7 +81,7 @@ static func _chunk(level: MazeLevel, skin: Dictionary, cracks: Dictionary, cx: i
 			MazeLevel.Cell.EMPTY:
 				_tuft(out, level, skin, c.x, c.y)
 		if c == level.finish:
-			_door(out, pal, o)
+			_door(out, skin, o)
 	return out
 
 
@@ -111,18 +113,109 @@ static func slope(level: MazeLevel, skin: Dictionary, cell: Vector2i) -> Array[D
 	if inner.size() < 3:
 		return out
 	out.append(poly(_shifted(inner, o), pal["roof"]))
+	var style: String = skin["roof"]
+	if style == "plaster":
+		_roof_specks(out, pal, cell, inner, o)
+		return out
 	var sy := _surface_line(kind)
 	var j := 1
 	while j * COURSE_GAP < 2.0 * T:
 		var shift := j * COURSE_GAP
-		var course := PackedVector2Array(
-			[Vector2(-1.0, sy.x - sy.y + shift), Vector2(T + 1.0, sy.x + sy.y * (T + 1.0) + shift)]
-		)
-		for piece in Geometry2D.intersect_polyline_with_polygon(course, inner):
+		for piece in _along_surface(sy, shift, inner):
+			out.append(line(piece[0] + o, piece[piece.size() - 1] + o, pal["roof_lo"], COURSE_W))
+		if style == "pantile":
+			_roof_pantiles(out, pal, sy, shift, j, inner, o)
+		elif style == "slate":
+			_roof_joints(out, pal, sy, shift, j, inner, o)
+		j += 1
+	if style == "glazed":
+		_roof_sheen(out, pal, cell, sy, inner, o)
+	return out
+
+
+## pieces of the line parallel to the surface, shift px below it, inside the polygon
+static func _along_surface(sy: Vector2, shift: float, inner: PackedVector2Array) -> Array[PackedVector2Array]:
+	var course := PackedVector2Array(
+		[Vector2(-1.0, sy.x - sy.y + shift), Vector2(T + 1.0, sy.x + sy.y * (T + 1.0) + shift)]
+	)
+	var out: Array[PackedVector2Array] = []
+	for piece in Geometry2D.intersect_polyline_with_polygon(course, inner):
+		if piece.size() >= 2:
+			out.append(piece)
+	return out
+
+
+const PANTILE_STEP := 10.0
+const PANTILE_R := 4.0
+const SLATE_STEP := 9.0
+const SHEEN_SHIFT := 7.0
+const SHEEN_W := 2.2
+const SHEEN_ALPHA := 0.95
+const SHEEN_STROKE := 10.0
+const SALT_ROOF := 90
+
+
+## half-round tiles hanging on the course j: a row of small arcs, kept inside the roof
+static func _roof_pantiles(
+	out: Array[Dictionary], pal: Dictionary, sy: Vector2, shift: float, j: int, inner: PackedVector2Array, o: Vector2
+) -> void:
+	var col := Color(pal["roof_hi"], 0.55)
+	var x := 3.0 + (j % 2) * PANTILE_STEP / 2.0
+	while x < T:
+		var c := Vector2(x, sy.x + sy.y * x + shift - 2.0)
+		var arc := PackedVector2Array()
+		for i in 5:
+			arc.append(c + Vector2.from_angle(PI * i / 4.0) * PANTILE_R)
+		var inside := true
+		for q in arc:
+			inside = inside and Geometry2D.is_point_in_polygon(q, inner)
+		if inside:
+			out.append(polyline(_shifted(arc, o), col, 1.4))
+		x += PANTILE_STEP
+
+
+## short vertical joints between two courses, every 9 px, staggered per course
+static func _roof_joints(
+	out: Array[Dictionary], pal: Dictionary, sy: Vector2, shift: float, j: int, inner: PackedVector2Array, o: Vector2
+) -> void:
+	var x := 3.0 + (j % 2) * SLATE_STEP / 2.0
+	while x < T:
+		var y0 := sy.x + sy.y * x + shift
+		var joint := PackedVector2Array([Vector2(x, y0), Vector2(x, y0 + COURSE_GAP)])
+		for piece in Geometry2D.intersect_polyline_with_polygon(joint, inner):
 			if piece.size() >= 2:
 				out.append(line(piece[0] + o, piece[piece.size() - 1] + o, pal["roof_lo"], COURSE_W))
-		j += 1
-	return out
+		x += SLATE_STEP
+
+
+## one sheen line parallel to the surface and two short strokes below it
+static func _roof_sheen(
+	out: Array[Dictionary], pal: Dictionary, cell: Vector2i, sy: Vector2, inner: PackedVector2Array, o: Vector2
+) -> void:
+	for piece in _along_surface(sy, SHEEN_SHIFT, inner):
+		out.append(line(piece[0] + o, piece[piece.size() - 1] + o, Color(pal["roof_hi"], SHEEN_ALPHA), SHEEN_W))
+	for k in 2:
+		var x0 := 6.0 + MazeArt.pick(cell.x, cell.y, SALT_ROOF + k, int(T - 2.0 * SHEEN_STROKE - 8.0))
+		var shift := SHEEN_SHIFT + (k + 1) * 2.0 * COURSE_GAP - COURSE_GAP
+		var stroke := PackedVector2Array(
+			[Vector2(x0, sy.x + sy.y * x0 + shift), Vector2(x0 + SHEEN_STROKE, sy.x + sy.y * (x0 + SHEEN_STROKE) + shift)]
+		)
+		for piece in Geometry2D.intersect_polyline_with_polygon(stroke, inner):
+			if piece.size() >= 2:
+				out.append(line(piece[0] + o, piece[piece.size() - 1] + o, Color(pal["roof_hi"], 0.7), SHEEN_W))
+
+
+## a few dark specks on a plain plastered roof
+static func _roof_specks(
+	out: Array[Dictionary], pal: Dictionary, cell: Vector2i, inner: PackedVector2Array, o: Vector2
+) -> void:
+	for i in 3:
+		var p := Vector2(
+			6.0 + MazeArt.pick(cell.x, cell.y, SALT_ROOF + 10 + i * 2, int(T - 12.0)),
+			6.0 + MazeArt.pick(cell.x, cell.y, SALT_ROOF + 11 + i * 2, int(T - 12.0))
+		)
+		if Geometry2D.is_point_in_polygon(p, inner):
+			out.append(circle(p + o, 1.3, Color(pal["roof_lo"], 0.8)))
 
 
 ## local surface as y = c.x + c.y * x, in px
@@ -201,18 +294,29 @@ static func _stone(out: Array[Dictionary], level: MazeLevel, skin: Dictionary, r
 	if o.size() < 3:
 		return
 	var b: float = skin["stones"]["bevel"]
-	out.append(poly(o, pal["block_lo"]))
+	var tone := "cap" if _capped(level, skin, rect) else "block"
+	out.append(poly(o, pal[tone + "_lo"]))
 	var shifted := PackedVector2Array()
 	for p in o:
 		shifted.append(p - Vector2(b, b))
 	for pg in Geometry2D.intersect_polygons(o, shifted):
-		_add_poly(out, pg, pal["block_hi"])
+		_add_poly(out, pg, pal[tone + "_hi"])
 	var v := MazeArt.pick(rect.position.x, rect.position.y, MazeSkin.SALT_SHADE, 5) - 2
-	var towards: Color = pal["block_hi"] if v > 0 else pal["block_lo"]
-	var face: Color = (pal["block"] as Color).lerp(towards, absf(v) * float(skin["stones"]["shade"]))
+	var towards: Color = pal[tone + "_hi"] if v > 0 else pal[tone + "_lo"]
+	var face: Color = (pal[tone] as Color).lerp(towards, absf(v) * float(skin["stones"]["shade"]))
 	for pg in Geometry2D.offset_polygon(o, -b):
 		_add_poly(out, pg, face)
 	_motif(out, level, skin, rect)
+
+
+## cap row (23.11.3): the top row of a mass, every cell open to the air above; a pin above keeps the stone plain
+static func _capped(level: MazeLevel, skin: Dictionary, rect: Rect2i) -> bool:
+	if not skin["cap"]:
+		return false
+	for c in MazeSkin._side_cells(rect, MazeLevel.Face.UP):
+		if MazeSkin.side(level, c, MazeLevel.Face.UP) != MazeSkin.Side.AIR:
+			return false
+	return true
 
 
 ## at most one motif per stone, inside an area that keeps clear of trims, chamfers and bevels (21.6.3)
@@ -230,10 +334,12 @@ static func _motif(out: Array[Dictionary], level: MazeLevel, skin: Dictionary, r
 	var plain := maxf(st["chamfer"], st["bevel"]) + MazeSkin.MOTIF_MARGIN
 	var area := Rect2(Vector2(rect.position) * T, Vector2(rect.size) * T)
 	var margins := {}
+	var lips := {}
 	for f in 4:
 		var lip := false
 		for c in MazeSkin._side_cells(rect, f):
 			lip = lip or MazeSkin.rim_face(level, c, f)
+		lips[f] = lip
 		var m := plain
 		if lip:
 			m = MazeSkin.CONTOUR_W + _trim_w(f) + MazeSkin.TRIM_SHADOW_W + MazeSkin.MOTIF_MARGIN
@@ -243,6 +349,13 @@ static func _motif(out: Array[Dictionary], level: MazeLevel, skin: Dictionary, r
 	var kind: String = motifs[pick]["kind"]
 	var half: Vector2 = MOTIF_HALF[kind]
 	if hi.x - lo.x < 12.0 or hi.y - lo.y < 12.0:
+		return
+	if kind == "soot":
+		# along the top edge, never on a stone that carries a lip there
+		if lips[MazeLevel.Face.UP]:
+			return
+		var band := Rect2(lo, Vector2(hi.x - lo.x, SOOT_H))
+		out.append(rect(band, Color(skin["pal"]["motif"], 0.5)))
 		return
 	var span := (hi - lo) - half * 2.0
 	if span.x < 0.0 or span.y < 0.0:
@@ -271,6 +384,9 @@ static func _motif(out: Array[Dictionary], level: MazeLevel, skin: Dictionary, r
 				pts.append(Vector2(x, c.y - 8.0 + i * 5.33))
 				x = clampf(x + MazeArt.pick(anchor.x + i, anchor.y, salt + 2, 5) - 2.0, c.x - 3.0, c.x + 3.0)
 			out.append(polyline(pts, pal["joint"], 2.0))
+		"putlog":
+			for dx: float in [-8.0, 0.0, 8.0]:
+				out.append(circle(c + Vector2(dx, 0.0), 1.5, pal["motif"]))
 		"crystal":
 			var hexa := PackedVector2Array()
 			for i in 6:
@@ -360,6 +476,7 @@ static func _slab(out: Array[Dictionary], level: MazeLevel, skin: Dictionary, re
 				var t := ((p.x if column else p.y) - lit) / short
 				cols.append(_slab_colour(pal, t, split))
 			out.append(vpoly(pg, cols))
+	_x_pattern(out, skin, rect)
 	var anchor := rect.position
 	var phase := MazeArt.pick(anchor.x, anchor.y, MazeSkin.SALT_SLAB, 19)
 	var lean := 0.7 * short
@@ -403,6 +520,59 @@ static func _slab(out: Array[Dictionary], level: MazeLevel, skin: Dictionary, re
 			out.append(line(Vector2(along0 + r, lit + 3.0), Vector2(along0 + length - r, lit + 3.0), top, 2.0))
 
 
+const PATTERN_MARGIN := 7.0 # a pattern stays this far inside the cell (6 px inside the slab, line widths included)
+
+
+## quiet pattern of an X cell run (23.11.2), per cell, inside the slab outline
+static func _x_pattern(out: Array[Dictionary], skin: Dictionary, rect: Rect2i) -> void:
+	var style: String = skin["xpattern"]
+	if style == "plain":
+		return
+	var pal: Dictionary = skin["pal"]
+	for cy in range(rect.position.y, rect.end.y):
+		for cx in range(rect.position.x, rect.end.x):
+			var o := Vector2(cx, cy) * T
+			var m := o + Vector2(T, T) / 2.0
+			match style:
+				"window":
+					var e: Color = pal["noring_edge"]
+					out.append(line(m + Vector2(0, -12), m + Vector2(0, 12), e, 2.0))
+					out.append(line(m + Vector2(-12, 0), m + Vector2(12, 0), e, 2.0))
+				"azulejo":
+					var ring := PackedVector2Array()
+					for i in 13:
+						ring.append(m + Vector2.from_angle(TAU * i / 12.0) * 9.0)
+					out.append(polyline(ring, pal["pattern_a"], 2.0))
+					for d: Vector2 in [Vector2(-12, -12), Vector2(12, -12), Vector2(12, 12), Vector2(-12, 12)]:
+						out.append(circle(m + d, 1.5, pal["pattern_b"]))
+				"zellige":
+					var star := PackedVector2Array()
+					for i in 17:
+						star.append(m + Vector2.from_angle(TAU * i / 16.0 + PI / 8.0) * (8.0 if i % 2 == 0 else 4.5))
+					out.append(polyline(star, pal["pattern_a"], 1.5))
+					out.append(circle(m, 2.0, pal["pattern_b"]))
+				"lead":
+					_lead_lattice(out, pal["pattern_b"], o)
+
+
+## diagonal lattice every 10 px in world space, clipped to the inner square of a cell
+static func _lead_lattice(out: Array[Dictionary], col: Color, o: Vector2) -> void:
+	var lo := o + Vector2.ONE * PATTERN_MARGIN
+	var hi := o + Vector2.ONE * (T - PATTERN_MARGIN)
+	var square := PackedVector2Array([lo, Vector2(hi.x, lo.y), hi, Vector2(lo.x, hi.y)])
+	for dir in [1.0, -1.0]:
+		var v := [lo.x + dir * lo.y, hi.x + dir * hi.y, lo.x + dir * hi.y, hi.x + dir * lo.y]
+		var k := ceilf(minf(minf(v[0], v[1]), minf(v[2], v[3])) / 10.0) * 10.0
+		var k_max := maxf(maxf(v[0], v[1]), maxf(v[2], v[3]))
+		while k <= k_max:
+			var a := Vector2(k - dir * lo.y, lo.y) # the line x + dir * y = k
+			var b := Vector2(k - dir * hi.y, hi.y)
+			for piece in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([a, b]), square):
+				if piece.size() >= 2:
+					out.append(line(piece[0], piece[piece.size() - 1], col, 1.5))
+			k += 10.0
+
+
 static func _slab_colour(pal: Dictionary, t: float, split: float) -> Color:
 	t = clampf(t, 0.0, 1.0)
 	if t < split:
@@ -435,13 +605,43 @@ static func spike_points(shape: String, x: float, o_y: float) -> PackedVector2Ar
 	return PackedVector2Array([Vector2(x + 1, b), Vector2(x + T / 4.0, o_y + T / 2.0), Vector2(x + 19, b)])
 
 
-## two pins per cell: dark outline, red fill, shaded right half, light left edge, dark base; colours are shared by all
+## outlines of the pins of one cell at o, left to right: two for the first three shapes, three needles, four shards
+static func spike_outlines(shape: String, o: Vector2) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	match shape:
+		"needle":
+			for cx: float in [8.0, 20.0, 32.0]:
+				out.append(
+					PackedVector2Array(
+						[Vector2(o.x + cx - 4.0, o.y + T), Vector2(o.x + cx, o.y + 20.0), Vector2(o.x + cx + 4.0, o.y + T)]
+					)
+				)
+		"shard":
+			for pts: Array in [
+				[[1, 40], [2, 28], [7, 21], [10, 40]],
+				[[11, 40], [12, 27], [15, 32], [18, 23], [20, 40]],
+				[[21, 40], [24, 25], [28, 29], [30, 40]],
+				[[31, 40], [32, 30], [35, 22], [39, 40]],
+			]:
+				var poly_pts := PackedVector2Array()
+				for q: Array in pts:
+					poly_pts.append(o + Vector2(q[0], q[1]))
+				out.append(poly_pts)
+		_:
+			for i in 2:
+				out.append(spike_points(shape, o.x + i * T / 2.0, o.y))
+	return out
+
+
+## pins of a cell: dark outline, red fill, shaded right half, light left edge, dark base; colours are shared by all
 ## worlds, only the outline shape comes from the pack
 static func _spikes(out: Array[Dictionary], skin: Dictionary, o: Vector2) -> void:
-	for i in 2:
-		var x := o.x + i * T / 2.0
+	var pins := spike_outlines(skin["spikes"], o)
+	for k in pins.size():
+		var pts := pins[k]
 		var b := o.y + T
-		var pts := spike_points(skin["spikes"], x, o.y)
+		var left := pts[0].x
+		var right := pts[-1].x
 		out.append(poly(pts, MazeWorlds.HAZARD_LINE))
 		var fill := _inset(pts, 1.5)
 		out.append(poly(fill, MazeWorlds.HAZARD))
@@ -453,11 +653,11 @@ static func _spikes(out: Array[Dictionary], skin: Dictionary, o: Vector2) -> voi
 			if is_equal_approx(p.y, apex.y):
 				tops.append(p.x)
 		var mid_x := (tops[0] + tops[-1]) / 2.0
-		var half := Rect2(Vector2(mid_x, o.y), Vector2(x + 20.0 - mid_x, T))
+		var half := Rect2(Vector2(mid_x, o.y), Vector2(right + 1.0 - mid_x, T))
 		for pg in Geometry2D.intersect_polygons(fill, _rect_pts(half)):
 			_add_poly(out, pg, Color(MazeWorlds.HAZARD_DARK, 0.45))
 		out.append(polyline(fill.slice(0, fill.size() / 2 + 1), MazeWorlds.HAZARD_HI, 2.0))
-		out.append(rect(Rect2(Vector2(x + 1, b - 3), Vector2(18, 3)), MazeWorlds.HAZARD_DARK))
+		out.append(rect(Rect2(Vector2(left, b - 3), Vector2(right - left, 3)), MazeWorlds.HAZARD_DARK))
 
 
 ## closed polygon moved inwards by d at every corner (mitre), same vertex count
@@ -480,7 +680,12 @@ static func _inset(pts: PackedVector2Array, d: float) -> PackedVector2Array:
 	return out
 
 
-static func _door(out: Array[Dictionary], pal: Dictionary, o: Vector2) -> void:
+static func _door(out: Array[Dictionary], skin: Dictionary, o: Vector2) -> void:
+	var pal: Dictionary = skin["pal"]
+	var shape: String = skin["door"]
+	if shape != "post":
+		_door_shape(out, pal, shape, o)
+		return
 	var inner := Rect2(o + Vector2(DOOR_POST, DOOR_LINTEL), Vector2(T - 2.0 * DOOR_POST, T - DOOR_LINTEL))
 	var top := Color(MazeWorlds.DOOR_LIGHT, DOOR_ALPHA_TOP)
 	var bottom := Color(MazeWorlds.DOOR_LIGHT, DOOR_ALPHA_BOTTOM)
@@ -496,6 +701,68 @@ static func _door(out: Array[Dictionary], pal: Dictionary, o: Vector2) -> void:
 	for i in contour.size():
 		contour[i] += o
 	out.append(polyline(contour, pal["contour"], 2.0))
+
+
+## lit opening of a door shape in cell coordinates, left foot to right foot over the top; the bottom touches the cell
+static func door_opening(shape: String) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	match shape:
+		"fanlight":
+			pts.append(Vector2(5, T))
+			pts.append(Vector2(5, 20))
+			pts.append_array(_arc(Vector2(20, 20), 15.0, 13.0, PI, TAU, 8))
+			pts.append(Vector2(35, 20))
+			pts.append(Vector2(35, T))
+		"arch":
+			pts.append(Vector2(5, T))
+			pts.append(Vector2(5, 20))
+			pts.append_array(_arc(Vector2(20, 20), 15.0, 15.0, PI, TAU, 8))
+			pts.append(Vector2(35, 20))
+			pts.append(Vector2(35, T))
+		"horseshoe":
+			var c := Vector2(20, 22)
+			var a := asin(10.6 / 16.0)
+			pts.append(Vector2(8, T))
+			pts.append_array(_arc(c, 16.0, 16.0, PI - a, TAU + a, 12))
+			pts.append(Vector2(32, T))
+		_:
+			pts = PackedVector2Array(
+				[Vector2(5, T), Vector2(5, 16), Vector2(20, 5), Vector2(35, 16), Vector2(35, T)]
+			)
+	return pts
+
+
+static func _arc(c: Vector2, rx: float, ry: float, a0: float, a1: float, steps: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in steps + 1:
+		var a := a0 + (a1 - a0) * i / steps
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	return pts
+
+
+## fanlight, arch, horseshoe, hatch: frame around the lit opening, clipped to the cell, contour along the inner edge
+static func _door_shape(out: Array[Dictionary], pal: Dictionary, shape: String, o: Vector2) -> void:
+	var opening := door_opening(shape)
+	var cell := PackedVector2Array([Vector2(0, 0), Vector2(T, 0), Vector2(T, T), Vector2(0, T)])
+	for pg in Geometry2D.offset_polygon(opening, DOOR_POST, Geometry2D.JOIN_MITER):
+		for cut in Geometry2D.intersect_polygons(pg, cell):
+			_add_poly(out, _shifted(cut, o), pal["door_frame"])
+	var top_y := T
+	for p in opening:
+		top_y = minf(top_y, p.y)
+	var cols := PackedColorArray()
+	for p in opening:
+		var t := (p.y - top_y) / (T - top_y)
+		cols.append(Color(MazeWorlds.DOOR_LIGHT, lerpf(DOOR_ALPHA_TOP, DOOR_ALPHA_BOTTOM, t)))
+	out.append(vpoly(_shifted(opening, o), cols))
+	if shape == "fanlight":
+		out.append(line(o + Vector2(5, 20), o + Vector2(35, 20), pal["door_frame"], 3.0))
+	var edge := _shifted(opening, o)
+	edge.remove_at(edge.size() - 1)
+	edge.remove_at(0)
+	edge.insert(0, o + Vector2(opening[0].x, T - 1.0))
+	edge.append(o + Vector2(opening[opening.size() - 1].x, T - 1.0))
+	out.append(polyline(edge, pal["contour"], 2.0))
 
 
 static func _trim_w(face: int) -> float:

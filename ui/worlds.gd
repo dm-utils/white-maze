@@ -1,12 +1,12 @@
 class_name MazeWorlds
 extends RefCounted
-## The three worlds: series position to world, shared colours; palettes live in MazeSkins (design 18.3, 21.4).
+## The seven worlds: series position to world, shared colours; palettes live in MazeSkins (design 18.3, 21.4, 23.12).
 
-enum World { TEMPLE, JUNGLE, CAVE }
+enum World { TEMPLE, JUNGLE, CAVE, AMSTERDAM, ANDALUSIA, FES, LONDON }
 
-const COUNT := 3
+const COUNT := 7
 const LEVELS_PER_WORLD := 3
-const NAMES := ["temple", "jungle", "cave"]
+const NAMES := ["temple", "jungle", "cave", "amsterdam", "andalusia", "fes", "london"]
 
 const HAZARD := Color("#D24A3A")
 const HAZARD_HI := Color("#F39A7E")
