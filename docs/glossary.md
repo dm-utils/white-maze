@@ -28,6 +28,7 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Body pose (`MazeLilith.Body`) | Lilith's whole-body animation state: idle, run, jump, launch, fall or dead, a pure function of the simulation state. |
 | Camera guard | A hard limit of the follow camera: the player centre stays at least a set distance inside the play rect (sideways 3 tiles, top 1 tile, bottom 2.4 tiles or 4 while falling). The camera's counterpart of a dead zone (design 19.6, values in 20.5). |
 | Camera rig (`MazeCameraRig`) | The pure class that computes the camera's position and zoom each frame from the player, the aim, the intro and the overview; the `Camera2D` only receives its result (ADR 0011). |
+| Cap row | The top stone row of a mass drawn in the cap colours (the Andalusian roof tiles), never under a pin (design 23.11.3). |
 | Cast (`MazeSim.cast`) | The pure query that marches the throw ray through the grid and reports the target face and whether the throw is valid. |
 | Chain (`MazeChain`) | The necklace shown at the finish: the rings the player used, as beads on a thread in the order of their first launch, in the shape of the route, from the start to the door. One bead per ring used, so its length is the score (design 22). |
 | Chain bead | A bead on the chain: one thrown ring at its first launch (a counted launch). Always white, the same in every world. |
@@ -45,8 +46,10 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Dead zone | The part of a stick around its centre where input counts as none (move stick 20 px horizontally, throw stick 26 px). For the camera see camera guard. |
 | Death | Touching a spike's hitbox or falling below the level. The player returns to the start after 30 ticks; nothing else is lost. |
 | Decor plan (`MazeDecor.plan`) | The deterministic list of details and back decor of a level in a world, derived from the cells and the cell hash. |
+| Delta E | The CIELAB colour difference used by rule C16 (hazard red against blocks, caps and roofs). |
 | Device id (`device`) | 16 random hex characters created with the profile; the key of this installation's counters. |
 | Door | How the finish tile is drawn: a doorway with posts, a lintel and warm light. Engine-owned: a skin pack cannot change it. |
+| Door shape | The engine-drawn outline of the door, chosen by a pack: post, fanlight, arch, horseshoe, hatch. |
 | Door view | The camera view centred on the door, shown at the start of the intro pan. |
 | Eave | The low end of a roof over open air. |
 | Edge marker | A small chevron at the edge of the play rect where the aim line leaves the view, when the hit point is off screen. |
@@ -112,6 +115,7 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Ring | A bounce ring on a block face, made by a bead or preset; it launches the player away from its face. Drawn white with a dark outline. |
 | Rings used (`rings_used`) | The score of an attempt: the number of thrown rings that launched the player at least once. Never goes down within an attempt (not by bead back, not by a death); compared with par (ADR 0009). |
 | Ring zone | The thin area in front of a ring's face that triggers a launch. |
+| Roof style | The engine-drawn look of slope tiles, chosen by a pack: plain, glazed, pantile, plaster, slate. |
 | Run script (`MazeRunScript`) | Text form of a per-tick input sequence, for example `R40 RJ12 T30 -5`. |
 | Seam | The border between `#` and `X`: a 3 px contour line exactly on the tile border, 1.5 px on each side. |
 | Series | The fixed, ordered levels of the game; level `n + 1` opens after level `n` is finished. |
@@ -121,6 +125,7 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Skin (`MazeSkins.skin`) | The resolved look of a world: a skin pack with clamped numbers, parsed colours and the engine-derived colours added. |
 | Skin pack (`MazeSkins.TEMPLE`, ...) | The data that makes a world look like itself: palette, lip tint name, pin shape, back line pattern, stone grouping and bevel, mortar, edge amplitudes, motifs. JSON-compatible; validated by `MazeSkin.validate` (design 21.4). The base for a world studio [later]. |
 | Sky (`sky`) | Level field (format 2): a bead that leaves the grid at the top flies on; the player is still stopped at the top edge. |
+| Skyline | Low-contrast, half-scale silhouettes of a city in the back layer; never lined up with the tile grid (design 23.11.5). |
 | Slab | One `X` block drawn as a single rounded, smooth plate over a whole row run (or a column run when the row run is one cell). |
 | Slide | Moving down a steep slope: the speed goes to 360 px/s, 480 with input downhill, 240 with input uphill; never stops while on the slope. |
 | Slope (`MazeSlope`) | A sloped tile: `/` and `\` (steep, 45 degrees) or a gentle pair `rR` / `Ll`. Always on a full block with air above; never a ring face. |
@@ -154,3 +159,4 @@ repeated here only where White Maze adds something. Terms marked [later] belong 
 | Wall lock (`WALL_LOCK_TICKS`) | After a wall launch, left/right input is ignored for 12 ticks. |
 | White Kit | The shared base of the White games, a submodule at `addons/white_kit`, pinned to `v0.3.0`. |
 | World (`MazeWorlds.World`) | The look of a group of three levels: temple (1-3), jungle ruin (4-6), cave (7-9 and later). Derived from the level's position in the series, never stored in a level file. Each world has a skin pack. |
+| `X` pattern | An engine-drawn quiet pattern inside `X` slabs, chosen by a pack: window, azulejo, zellige, lead. |

@@ -1257,3 +1257,23 @@ while 14 other solver threads and the screenshots were running; `maze_solver` al
 **Rule.** `docs/conventions.md` (Simulation rules) says that a change of movement in `sim/sim.gd` or `sim/slope.gd` changes
 `maze_solver.cpp` in the same commit; CI runs `tools/check_solver.sh` after the par calibration (needs `g++`, present on
 `ubuntu-24.04`).
+
+### Phase C (card #048, branch `feature/roofs-c`)
+
+**C2: Andalusia and Fes tuned by eye** (shots `andalusia-*`, `fes-*` of `tools/shots.txt`, plus `l009` and `l003` in
+overview for the `X` patterns). Only palette values of `ui/skins.gd` change; every rule of 23.11.4 still passes.
+
+- **Andalusia sky.** `back_top` `#2D2138` -> `#342544`, `back_bottom` `#171120` -> `#1B1325`, `back_line` and `back_far`
+  `#33263F` -> `#382A47`, `back_decor` `#3A2C47` -> `#3E2E4C`. Reason: the dusk read as near black next to the lilac
+  stone and the village skyline was invisible. A stronger lift (`#3A2A4A` top, `#473557` decor) failed C9 (hazard against the
+  back wall, 3.0) and C10 (`back_decor` against the back wall, 1.6); the chosen values keep the hazard at 3.2.
+- **Andalusia roof (C19).** Unchanged: `roof_hi` `#CE9A63` stays at lip contrast about 1.9, tight but above 1.8; the
+  pantile roof and the terracotta cap row read well against the lilac mass and the lime lip.
+- **Fes roof.** `roof` `#9C7A64` -> `#8A6A56`, `roof_hi` `#AE8870` -> `#A07E68`, `roof_lo` `#7A5E4C` -> `#6C5242`. Reason: the
+  plaster roof was nearly the block colour, so a slope looked like a cut-off stone; now it reads as a roof, with more
+  lip contrast against `roof_hi` than before.
+- **Fes sky.** `back_top` `#1D1A2E` -> `#26213C`, `back_bottom` `#0F0D19` -> `#120F1E`, `back_line` and `back_far`
+  `#24203A` -> `#2D2848`, `back_decor` `#2A2640` -> `#342E50`: the medina skyline is faintly visible at the bottom edge.
+- **Putlog and zellige** (Fes), azulejo (Andalusia): quiet on `l003` and `l009`, no change needed.
+- Skylines are hidden behind the mass in the lab levels (they stand at the level's bottom edge); only `*-on-l001` shows
+  a part. Looked at as designed; London (C3) remains.
