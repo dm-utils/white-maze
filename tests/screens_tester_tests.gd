@@ -222,9 +222,10 @@ func _fps_toggle() -> void:
 	var m := _main(["--level=l001"])
 	var g := m.game
 	g.set_process(false)
-	var before := FileAccess.get_file_as_bytes(PROFILE)
 	g.advance(1.0 / 60.0)
 	g.pause()
+	# snapshot after pause: pause saves with a wall-clock "updated", start and pause may fall in different seconds
+	var before := FileAccess.get_file_as_bytes(PROFILE)
 	var b: Button = g.overlays._fps_button
 	_check.call(b != null and b.text == WhiteText.t("fps_show") and not g.hud.show_fps, "A9 pause has the frame rate button, label hidden")
 	b.pressed.emit()
