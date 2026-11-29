@@ -6,6 +6,7 @@ signal resume_pressed
 signal restart_pressed
 signal levels_pressed
 signal next_pressed
+signal fps_pressed
 
 const PANEL_BG := Color(0.106, 0.122, 0.149, 0.85)
 const RESULT_COL_W := 480.0
@@ -19,7 +20,7 @@ const MIN_GAP := 4
 var chain_view: MazeChainView # the card of the open result, or null
 var result_column: Control # the text and button column of the open result
 var safe_override := ""
-var web := OS.has_feature("web") # tests set it to check both share paths
+var share_mode := MazeChainShare.mode() # sheet | file | none; tests set it
 var share_button: Button # the open result's share button, or null
 var share_feedback: Label
 
@@ -31,6 +32,7 @@ var _block_frame := -1
 var _result_margin: MarginContainer
 var _result_vs := Vector2.ZERO
 var _pause: Control
+var _fps_button: Button
 var _result: Control
 var _rotate: Control
 
@@ -56,7 +58,7 @@ func any_open() -> bool:
 	return pause_visible() or result_visible()
 
 
-func show_pause(touch: bool) -> void:
+func show_pause(touch: bool, fps_on := false) -> void:
 	_free(_pause)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", WhiteTheme.SPACING)
@@ -64,6 +66,7 @@ func show_pause(touch: bool) -> void:
 	var first := _button(col, "resume", func() -> void: resume_pressed.emit())
 	_button(col, "restart", func() -> void: restart_pressed.emit())
 	_button(col, "levels_btn", func() -> void: levels_pressed.emit())
+	_fps_button = _button(col, "fps_hide" if fps_on else "fps_show", func() -> void: fps_pressed.emit())
 	col.add_child(_dim_label(MazeStrings.s("help_touch" if touch else "help_keys")))
 	col.add_child(_dim_label(MazeStrings.s("help_par")))
 	_pause = _panel(col)
@@ -71,8 +74,14 @@ func show_pause(touch: bool) -> void:
 	first.grab_focus()
 
 
+func set_fps_label(on: bool) -> void:
+	if _fps_button != null:
+		_fps_button.text = MazeStrings.s("fps_hide" if on else "fps_show")
+
+
 func hide_pause() -> void:
 	_free(_pause)
+	_fps_button = null
 	_pause = null
 
 
@@ -107,8 +116,9 @@ func show_result(data: Dictionary) -> void:
 	else:
 		var best := MazeStrings.s("best_time") % MazeFormat.time(data["best_ticks"])
 		col.add_child(_centered(WhiteUi.label(best, WhiteTheme.FONT_INFO, WhiteTheme.DIM)))
-	if not _share_info.is_empty():
-		share_button = _button(col, "share" if web else "share_save", _share)
+	var sharing := not _share_info.is_empty() and share_mode != "none"
+	if sharing:
+		share_button = _button(col, "share" if share_mode == "sheet" else "share_save", _share)
 		share_button.disabled = true
 		share_feedback = WhiteUi.label("", WhiteTheme.FONT_MESSAGE, WhiteTheme.DIM)
 		share_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -127,7 +137,7 @@ func show_result(data: Dictionary) -> void:
 		row.add_child(chain_view)
 	row.add_child(col)
 	_result = _result_panel(row)
-	if not _share_info.is_empty():
+	if sharing:
 		_export = MazeChainExport.new()
 		_result.add_child(_export)
 		_export.ready_png.connect(func() -> void: share_button.disabled = false)
@@ -154,7 +164,7 @@ func _share() -> void:
 	var info := _share_info
 	var file := MazeChainShare.file_name(info["level"].id, info["rings"], info["ticks"])
 	var note := ""
-	if web:
+	if share_mode == "sheet":
 		var how := MazeChainShare.share(_export.png, file, MazeChainShare.TITLE, MazeChainShare.share_text(info))
 		note = MazeStrings.s("chain_downloaded") if how == "download" else ""
 	else:
