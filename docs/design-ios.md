@@ -492,8 +492,8 @@ preset:
 - Godot messages: one warning, "Xcode Build: .ipa can only be built on macOS. Leaving Xcode project without building the
   package", expected with `export_project_only`. Without a team id the export stops with a configuration error.
 - Output: `WhiteMaze.xcodeproj`, `WhiteMaze/`, `WhiteMaze.pck`, `PrivacyInfo.xcprivacy` and the xcframeworks.
-- Tests: `tests/ios_tests.gd` adds 34 checks (1934 to 1968 on this branch); `MIN_CHECKS` is 1968 and must be recounted
-  when `feature/roofs-c` is merged.
+- Tests: `tests/ios_tests.gd` adds 34 checks (1934 to 1968 on this branch); `MIN_CHECKS` was 1968 on that branch and is 2155 after the merge with
+  `feature/roofs-c` (recounted).
 - CI step: also `git diff --exit-code export_presets.cfg` after restoring the copy, so the placeholder team id can
   never stay in the working tree.
 - Difference: none otherwise.
