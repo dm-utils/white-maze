@@ -7,6 +7,10 @@ medium-aim 1280x720 --level=l002 --keys=-1 --aim=30
 hard 1280x720 --level=l003
 result 1280x720 --level=l001 --solve
 pause 1280x720 --level=l001 --pause
+iphone 1561x720 --level=l001 --touch --safe=108,0,108,38
+iphone-select 1561x720 --all-levels --safe=108,0,108,38
+iphone-pause 1561x720 --level=l001 --touch --pause --safe=108,0,108,38
+iphone-result 1561x720 --level=l006 --solve --touch --safe=108,0,108,38
 phone-wide 1600x720 --level=l002 --touch --safe=60,0,60,24
 portrait 720x1280 --level=l001
 lilith-idle 1280x720 --level=l001
