@@ -1289,3 +1289,11 @@ in overview). Only palette values of `ui/skins.gd` change; every rule of 23.11.4
   is barely visible: that is the maximum of 23.11.5 and as designed. The steep roof belongs to the finale (not a C3 point).
 - Levels are unchanged (`check_levels` clean).
 - The glossary already names slate and hatch; no change.
+
+**Deviations from the table of 23.11.6** (values as built in `ui/skins.gd`; the code is the source):
+
+- **Amsterdam stone.** `block`, `block_hi`, `block_lo` are `#7D5C47`, `#947158`, `#5D4435` instead of `#7E5748`, `#956A5A`,
+  `#5E4136`; `joint` and `motif` follow `block_lo` (`#5D4435`) and `speck` is `#8A6A55` instead of `#8A6253`. `cap`,
+  `cap_hi`, `cap_lo` carry the same three stone values.
+- **Andalusia.** `pattern_a` is `#6385C4` instead of `#7C9FD6`.
+- **London.** `sheen` is `#A3B5D3` instead of `#AFC0DA`.
