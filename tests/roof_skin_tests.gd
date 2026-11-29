@@ -340,7 +340,7 @@ func _skylines() -> void:
 	for w in MazeWorlds.COUNT:
 		same = same and MazeDecor.skyline(lab01, w) == MazeDecor.skyline(lab01, w)
 		same = same and MazeDecor.skyline(lab01, w) == MazeDecor.skyline(other, w)
-	_check.call(other.valid() and same, "R35 D12 the skyline depends on the level size and the world only")
+	_check.call(other.valid() and same, "R35 D12 the skyline depends on the level and the world only")
 	var none := true
 	for w in 3:
 		none = none and MazeDecor.skyline(lab01, w).is_empty()
@@ -402,10 +402,10 @@ func _slide_trace() -> void:
 			var len := d.length()
 			shape_ok = shape_ok and len >= 5.99 and len <= 14.01 and absf(absf(d.x) - absf(d.y)) < 0.01
 			shape_ok = shape_ok and seg[0].distance_to(view.player_centre() + Vector2(0, 16)) <= 40.0
-	_check.call(most == 3 and streaks > 20, "R37 a sliding Lilith leaves three streaks (%d)" % most)
-	_check.call(idle, "R37 no streaks when not sliding")
-	_check.call(frozen_empty, "R37 no streaks in frozen shots")
-	_check.call(shape_ok, "R37 the streaks are 6 to 14 px, along the 45 degree roof, near the feet")
+	_check.call(most == 3 and streaks > 20, "slide trace 23.11.7 a sliding Lilith leaves three streaks (%d)" % most)
+	_check.call(idle, "slide trace 23.11.7 no streaks when not sliding")
+	_check.call(frozen_empty, "slide trace 23.11.7 no streaks in frozen shots")
+	_check.call(shape_ok, "slide trace 23.11.7 the streaks are 6 to 14 px, along the 45 degree roof, near the feet")
 	view.free()
 
 
