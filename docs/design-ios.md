@@ -479,5 +479,23 @@ the build does not have (no sharing on iOS, no online profile, no leaderboards);
 
 ## 24.20 As built
 
-To be filled by T1 to T3: orientation list and `~ipad` key of the first export, path of the source plist, Godot messages
-of the iOS export, test counts, and anything that differs from this section.
+T1 (white-maze `feature/ios-export`), local spike on Linux with Godot 4.7.2, placeholder team id in a scratch copy of the
+preset:
+
+- Orientations: `UISupportedInterfaceOrientations` holds exactly `UIInterfaceOrientationLandscapeLeft` and
+  `UIInterfaceOrientationLandscapeRight`; Godot also writes `UISupportedInterfaceOrientations~ipad` with the same two
+  (assumption I2 holds). No portrait value anywhere.
+- Source plist: `build/ios/WhiteMaze/WhiteMaze-Info.plist` (as in 24.12). `ITSAppUsesNonExemptEncryption` false is
+  written by Godot; `CFBundleLocalizations` en and nl come from the preset. The plist uses build variables for bundle id
+  and versions (`$(PRODUCT_BUNDLE_IDENTIFIER)`, `$(MARKETING_VERSION)`, `$(CURRENT_PROJECT_VERSION)`); the values are in
+  `project.pbxproj`.
+- Godot messages: one warning, "Xcode Build: .ipa can only be built on macOS. Leaving Xcode project without building the
+  package", expected with `export_project_only`. Without a team id the export stops with a configuration error.
+- Output: `WhiteMaze.xcodeproj`, `WhiteMaze/`, `WhiteMaze.pck`, `PrivacyInfo.xcprivacy` and the xcframeworks.
+- Tests: `tests/ios_tests.gd` adds 34 checks (1934 to 1968 on this branch); `MIN_CHECKS` is 1968 and must be recounted
+  when `feature/roofs-c` is merged.
+- CI step: also `git diff --exit-code export_presets.cfg` after restoring the copy, so the placeholder team id can
+  never stay in the working tree.
+- Difference: none otherwise.
+
+To be filled by T2 and T3: anything that differs from this section there.

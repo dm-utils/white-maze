@@ -61,6 +61,19 @@ The share image is rendered with a real renderer, so it has its own check (also 
 xvfb-run -a godot --path . --rendering-driver opengl3 -s res://tools/check_chain_export.gd
 ```
 
+## iOS
+
+TestFlight builds come from the separate `ios-release` repository (`apps/white-maze`): Godot exports the Xcode project
+on Linux, a Mac archives, signs and uploads it. The preset is `iOS` in `export_presets.cfg`; bundle id
+`nl.steefbeest.whitemaze`, iPhone only, landscape on both sides, iOS 16 or newer. CI exports the project unsigned on
+every push and checks the landscape orientations; no signing material belongs in this repository.
+
+Regenerate the app icons after a change to `icon.svg`:
+
+```bash
+godot --headless --path . -s res://tools/ios_icons.gd
+```
+
 ## Controls
 
 Keyboard: `A`/`D` or arrows walk, `Space` or `W` jump (hold for higher), hold `J` to aim (time slows down), `W`/`S`

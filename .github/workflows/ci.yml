@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  MIN_CHECKS: "1934" # the number of checks of the game's own tests, so skipped tests fail the build
+  MIN_CHECKS: "1968" # the number of checks of the game's own tests, so skipped tests fail the build
 
 jobs:
   build:
@@ -81,6 +81,37 @@ jobs:
           mkdir -p build/web && touch build/.gdignore
           timeout 600 godot --headless --path . --export-release "Web" build/web/index.html
           find build/web -maxdepth 1 -type f -printf '    %s  %f\n' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Export iOS (Xcode project only, unsigned, design 24.12)
+        run: |
+          set -euo pipefail
+          cp export_presets.cfg "$RUNNER_TEMP/export_presets.cfg"
+          python3 -I - <<'EOF'
+          import re
+          v = re.search(r'^config/version="(.*)"$', open("project.godot").read(), re.M).group(1)
+          path = "export_presets.cfg"
+          lines = open(path).read().split("\n")
+          # placeholder team id: Godot needs one; it never leaves the runner
+          subs = {'application/short_version=""': 'application/short_version="%s"' % v,
+                  'application/version=""': 'application/version="1"',
+                  'application/app_store_team_id=""': 'application/app_store_team_id="ABCDE12345"'}
+          for old, new in subs.items():
+              hits = [i for i, l in enumerate(lines) if l == old]
+              if len(hits) != 1:
+                  raise SystemExit("%s occurs %d times in export_presets.cfg, expected 1" % (old, len(hits)))
+              lines[hits[0]] = new
+          open(path, "w").write("\n".join(lines))
+          EOF
+          mkdir -p build/ios && touch build/.gdignore
+          timeout 600 godot --headless --path . --export-release "iOS" build/ios/WhiteMaze.ipa
+          cp "$RUNNER_TEMP/export_presets.cfg" export_presets.cfg
+          git diff --exit-code export_presets.cfg
+          test -f build/ios/WhiteMaze.xcodeproj/project.pbxproj
+          test -n "$(find build/ios -name '*.pck' -print -quit)"
+          plist=build/ios/WhiteMaze/WhiteMaze-Info.plist
+          grep -q UIInterfaceOrientationLandscapeLeft "$plist"
+          grep -q UIInterfaceOrientationLandscapeRight "$plist"
+          if grep -q UIInterfaceOrientationPortrait "$plist"; then echo "::error::portrait in the iOS plist"; exit 1; fi
 
       - uses: actions/upload-artifact@v7
         with:
