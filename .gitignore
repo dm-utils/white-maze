@@ -1,5 +1,6 @@
 .godot/
 /build/
+/android/
 *.tmp
 *.p12
 *.p8
@@ -7,3 +8,5 @@
 *.cer
 *.csr
 *.key
+*.keystore
+*.jks
