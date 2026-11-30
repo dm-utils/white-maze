@@ -1,5 +1,6 @@
 # CI: tests, level check and the web build on develop/main, superseded runs cancelled. The release web build of develop
-# is the play version on GitHub Pages (play.white-maze.steefbeest.nl). Debug screenshots are a build artifact.
+# is the play version on GitHub Pages (play.white-maze.steefbeest.nl), with the Android test app as android.apk. Debug
+# screenshots are a build artifact.
 name: CI
 
 on:
@@ -17,6 +18,7 @@ permissions:
   contents: read
 
 env:
+  GODOT_VERSION: "4.7.2" # Android debug step: editor settings file name
   MIN_CHECKS: "2166" # the number of checks of the game's own tests, so skipped tests fail the build
 
 jobs:
@@ -113,11 +115,71 @@ jobs:
           grep -q UIInterfaceOrientationLandscapeRight "$plist"
           if grep -q UIInterfaceOrientationPortrait "$plist"; then echo "::error::portrait in the iOS plist"; exit 1; fi
 
+      - name: Android debug build (test app <app id>.debug, never committed)
+        env:
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          p=export_presets.cfg
+          apk=build/android/white-maze-debug.apk
+          one() { [ "$(grep -cE "$1" "$p")" = 1 ] || { echo "::error::$p needs exactly one line matching $1"; exit 1; }; }
+          one '^package/unique_name="nl\.steefbeest\.white[a-z]+"$'
+          one '^package/name="White [A-Z][a-z]+"$'
+          one '^gradle_build/use_gradle_build=true$'
+          one '^gradle_build/export_format=1$'
+          one '^package/signed=false$'
+          if grep -n 'com[.]st33f[.]' "$p" .github/workflows/*.yml; then echo "::error::com.st33f package left"; exit 1; fi
+          pkg=$(grep -E '^package/unique_name=' "$p" | cut -d'"' -f2)
+          label=$(grep -E '^package/name=' "$p" | cut -d'"' -f2)
+          # debug test app next to the Play app (ADR 0008 amendment 1 D3): runner checkout only
+          sed -i -E \
+            -e 's/^(package\/unique_name="[^"]+)"$/\1.debug"/' \
+            -e 's/^(package\/name="[^"]+)"$/\1 test"/' \
+            -e 's/^gradle_build\/use_gradle_build=true$/gradle_build\/use_gradle_build=false/' \
+            -e 's/^gradle_build\/export_format=1$/gradle_build\/export_format=0/' \
+            -e 's/^package\/signed=false$/package\/signed=true/' "$p"
+          sudo update-alternatives --set java /usr/lib/jvm/temurin-17-jdk-amd64/bin/java || true
+          export JAVA_HOME=${JAVA_HOME_17_X64}
+          # one fixed test key (secret ANDROID_DEBUG_KEYSTORE_B64) so a new build installs over the old one;
+          # without it a throwaway key per run (then uninstall the old test app first). Never an upload key.
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_B64" ]; then
+            printf '%s' "$ANDROID_DEBUG_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/debug.keystore"
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -alias androiddebugkey \
+              -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
+          fi
+          mkdir -p ~/.config/godot build/android
+          for f in editor_settings-4.tres "editor_settings-${GODOT_VERSION%.*}.tres"; do
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' \
+              "$ANDROID_SDK_ROOT" "$JAVA_HOME" > ~/.config/godot/$f
+          done
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$RUNNER_TEMP/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          timeout 600 godot --headless --path . --export-debug "Android" "$apk"
+          aapt2="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -n1)aapt2"
+          got=$("$aapt2" dump packagename "$apk")
+          [ "$got" = "$pkg.debug" ] || { echo "::error::APK package is $got, expected $pkg.debug"; exit 1; }
+          "$aapt2" dump badging "$apk" | grep -qF "application-label:'$label test'" \
+            || { echo "::error::APK label is not '$label test'"; exit 1; }
+          echo "Android test app: $pkg.debug ($label test)" >> "$GITHUB_STEP_SUMMARY"
+          ls -la build/android
+
       - uses: actions/upload-artifact@v7
         with:
           name: web
           path: build/web
           retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-debug
+          path: build/android/*.apk
+          retention-days: 7
+
+      - name: Android test app next to the play version (develop only; android.apk)
+        if: github.ref == 'refs/heads/develop' && github.event_name != 'pull_request'
+        run: cp build/android/*.apk build/web/android.apk
 
       - name: Play version for GitHub Pages (develop only)
         if: github.ref == 'refs/heads/develop' && github.event_name != 'pull_request'
