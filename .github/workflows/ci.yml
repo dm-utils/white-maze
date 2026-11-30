@@ -19,7 +19,7 @@ permissions:
 
 env:
   GODOT_VERSION: "4.7.2" # Android debug step: editor settings file name
-  MIN_CHECKS: "2166" # the number of checks of the game's own tests, so skipped tests fail the build
+  MIN_CHECKS: "2195" # the number of checks of the game's own tests, so skipped tests fail the build
 
 jobs:
   build:
