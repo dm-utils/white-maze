@@ -27,6 +27,7 @@ const SUITES := [
 	"res://tests/chain_view_tests.gd",
 	"res://tests/screens_tester_tests.gd",
 	"res://tests/ios_tests.gd",
+	"res://tests/android_tests.gd",
 ]
 
 
